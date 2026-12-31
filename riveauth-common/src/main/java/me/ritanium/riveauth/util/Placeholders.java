@@ -17,7 +17,8 @@ public final class Placeholders {
         String result = template;
         for (Map.Entry<String, String> entry : values.entrySet()) {
             String raw = entry.getValue() == null ? "" : entry.getValue();
-            // Prefix is a trusted MiniMessage template, not player input.
+            // Prefix is a trusted MiniMessage template and may contain HEX/gradient tags.
+            // Never escape it, or <#RRGGBB> and <color:#RRGGBB> are shown raw.
             String safe = "prefix".equals(entry.getKey()) ? raw : escape(raw);
             result = result.replace("{" + entry.getKey() + "}", safe);
         }

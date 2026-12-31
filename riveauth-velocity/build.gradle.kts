@@ -6,6 +6,8 @@ plugins {
 dependencies {
     implementation(project(":riveauth-common"))
     compileOnly("com.velocitypowered:velocity-api:4.4.1")
+    compileOnly("net.kyori:adventure-api:5.2.0")
+    compileOnly("net.kyori:adventure-text-minimessage:5.2.0")
     annotationProcessor("com.velocitypowered:velocity-api:4.4.1")
 }
 
@@ -23,6 +25,9 @@ tasks.shadowJar {
     relocate("com.zaxxer.hikari", "me.ritanium.riveauth.lib.hikari")
     relocate("org.yaml.snakeyaml", "me.ritanium.riveauth.lib.snakeyaml")
     relocate("org.bouncycastle", "me.ritanium.riveauth.lib.bouncycastle")
+    // Velocity already provides Adventure. Shading it can make HEX Components fail to render.
+    exclude("net/kyori/**")
+    exclude("org/jspecify/**")
     exclude("org/slf4j/**")
 }
 

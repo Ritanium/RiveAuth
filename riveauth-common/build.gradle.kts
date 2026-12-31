@@ -3,9 +3,12 @@ plugins {
 }
 
 dependencies {
-    api("net.kyori:adventure-api:5.2.0")
-    api("net.kyori:adventure-text-minimessage:5.2.0")
-    api("net.kyori:adventure-text-serializer-plain:5.2.0")
+    compileOnly("net.kyori:adventure-api:5.2.0")
+    compileOnly("net.kyori:adventure-text-minimessage:5.2.0")
+    compileOnly("net.kyori:adventure-text-serializer-plain:5.2.0")
+    testImplementation("net.kyori:adventure-api:5.2.0")
+    testImplementation("net.kyori:adventure-text-minimessage:5.2.0")
+    testImplementation("net.kyori:adventure-text-serializer-plain:5.2.0")
 
     implementation("org.yaml:snakeyaml:2.7")
     implementation("com.zaxxer:HikariCP:7.1.0")

@@ -6,6 +6,8 @@ plugins {
 dependencies {
     implementation(project(":riveauth-common"))
     compileOnly("io.papermc.paper:paper-api:26.4.1.build.94-beta")
+    compileOnly("net.kyori:adventure-api:5.2.0")
+    compileOnly("net.kyori:adventure-text-minimessage:5.2.0")
 }
 
 tasks.jar {
@@ -24,6 +26,9 @@ tasks.shadowJar {
     exclude("org/mariadb/**")
     exclude("com/zaxxer/hikari/**")
     exclude("org/bouncycastle/**")
+    // Paper already provides Adventure. Shading it can make HEX Components fail to render.
+    exclude("net/kyori/**")
+    exclude("org/jspecify/**")
     relocate("org.yaml.snakeyaml", "me.ritanium.riveauth.lib.snakeyaml")
     exclude("org/slf4j/**")
 }

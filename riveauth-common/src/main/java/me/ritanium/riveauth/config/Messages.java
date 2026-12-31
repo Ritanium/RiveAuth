@@ -27,7 +27,11 @@ public final class Messages {
     }
 
     public Component component(String path, Map<String, String> placeholders) {
-        return MINI.deserialize(resolved(path, placeholders));
+        return deserialize(resolved(path, placeholders));
+    }
+
+    public static Component deserialize(String input) {
+        return MINI.deserialize(input == null ? "" : input);
     }
 
     public Component kick(String path, Map<String, String> placeholders) {
@@ -40,7 +44,7 @@ public final class Messages {
             if (i > 0) {
                 result = result.append(Component.newline());
             }
-            result = result.append(MINI.deserialize(lines.get(i)));
+            result = result.append(deserialize(lines.get(i)));
         }
         return result;
     }

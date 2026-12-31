@@ -2,7 +2,7 @@ prefix: "<gradient:#6366F1:#22D3EE><bold>RiveAuth</bold></gradient>"
 
 login:
   required: '{prefix} <yellow>Please log in using /login [password]'
-  success: "{prefix} <green>Successfully authenticated!"
+  success: "{prefix} <color:#22D3EE>Successfully authenticated!"
   incorrect: "{prefix} <red>Incorrect password."
   not-registered: "{prefix} <red>This account is not registered."
   cooldown: "{prefix} <red>Too many failed attempts. Try again later."
@@ -12,14 +12,14 @@ login:
 
 register:
   required: '{prefix} <yellow>Please register using /register [password] [confirm]'
-  success: "{prefix} <green>Your account has been registered!"
+  success: "{prefix} <#22D3EE>Your account has been registered!"
   already: "{prefix} <red>This username is already registered."
   ip-limit: "{prefix} <red>This IP address has reached the registration limit."
   reminder: '{prefix} <yellow>Please register using /register [password] [confirm]'
   pending: '{prefix} <yellow>An administrator created this account. Finish setup with /register [password] [confirm]'
 
 premium:
-  success: "{prefix} <green>Automatically authenticated with your premium account."
+  success: "{prefix} <#6366F1>Automatically authenticated with your premium account."
   protected:
     - "<red>This username is protected by RiveAuth."
     - ""
@@ -193,11 +193,11 @@ admin:
   paper-unknown: "{prefix} <red>Unknown Paper subcommand."
 
 titles:
-  login-title: "<gold>Login"
-  login-subtitle: '<gray>/login [password]'
-  register-title: "<gold>Register"
-  register-subtitle: '<gray>/register [password] [confirm]'
-  success-title: "<green>Authenticated"
-  success-subtitle: "<gray>Welcome, {player}"
-  premium-title: "<green>Premium account"
-  premium-subtitle: "<gray>Sending you to the lobby"
+  login-title: "<#6366F1>Login"
+  login-subtitle: "<color:#22D3EE>/login [password]"
+  register-title: "<#6366F1>Register"
+  register-subtitle: "<color:#22D3EE>/register [password] [confirm]"
+  success-title: "<#22D3EE>Authenticated"
+  success-subtitle: "<color:#6366F1>Welcome, {player}"
+  premium-title: "<#6366F1>Premium account"
+  premium-subtitle: "<color:#22D3EE>Sending you to the lobby"
