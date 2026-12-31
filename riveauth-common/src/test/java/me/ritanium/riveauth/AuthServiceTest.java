@@ -14,6 +14,7 @@ import me.ritanium.riveauth.log.JulLogger;
 import me.ritanium.riveauth.security.NetworkCrypto;
 import me.ritanium.riveauth.security.PasswordHasher;
 import me.ritanium.riveauth.security.PasswordPolicy;
+import me.ritanium.riveauth.util.OfflineUuids;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -110,6 +111,27 @@ class AuthServiceTest {
         assertEquals(PreLoginDecision.Mode.FORCE_ONLINE, decision.mode());
         PreLoginDecision crackedHost = auth.decidePreLogin("Steve", "cracked.localhost", "1.1.1.1");
         assertEquals(PreLoginDecision.Mode.FORCE_OFFLINE, crackedHost.mode());
+    }
+
+    @Test
+    void crackedClientOnPremiumHostnameIsRejectedWithCustomKick() {
+        UUID offline = OfflineUuids.vanilla("Steve");
+        PreLoginDecision cracked = auth.decidePreLogin("Steve", "play.example.com", "1.1.1.1", offline);
+        assertEquals(PreLoginDecision.Mode.DENY, cracked.mode());
+        assertEquals("premium.cracked-rejected", cracked.messageKey());
+
+        UUID premium = UUID.randomUUID();
+        PreLoginDecision premiumClient = auth.decidePreLogin("Steve", "play.example.com", "1.1.1.1", premium);
+        assertEquals(PreLoginDecision.Mode.FORCE_ONLINE, premiumClient.mode());
+
+        PreLoginDecision crackedHost = auth.decidePreLogin("Steve", "cracked.localhost", "1.1.1.1", offline);
+        assertEquals(PreLoginDecision.Mode.FORCE_OFFLINE, crackedHost.mode());
+
+        auth.completePremiumLogin("Alex", UUID.randomUUID(), "127.0.0.1");
+        PreLoginDecision reservedOffline = auth.decidePreLogin("Alex", "play.example.com", "1.1.1.1",
+                OfflineUuids.vanilla("Alex"));
+        assertEquals(PreLoginDecision.Mode.DENY, reservedOffline.mode());
+        assertEquals("premium.cracked-rejected", reservedOffline.messageKey());
     }
 
     @Test

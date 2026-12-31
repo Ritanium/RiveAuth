@@ -31,7 +31,19 @@ public final class Messages {
     }
 
     public static Component deserialize(String input) {
-        return MINI.deserialize(input == null ? "" : input);
+        return MINI.deserialize(miniMessageCompat(input));
+    }
+
+    /**
+     * MiniMessage uses {@code light_purple} for Minecraft pink. Accept {@code pink}
+     * so configured messages can use the colour name players expect.
+     */
+    static String miniMessageCompat(String input) {
+        if (input == null || input.isEmpty()) {
+            return "";
+        }
+        return input.replaceAll("(?i)<pink>", "<light_purple>")
+                .replaceAll("(?i)</pink>", "</light_purple>");
     }
 
     public Component kick(String path, Map<String, String> placeholders) {

@@ -56,6 +56,10 @@ public final class AuthService {
     }
 
     public PreLoginDecision decidePreLogin(String username, String hostname, String ip) {
+        return decidePreLogin(username, hostname, ip, null);
+    }
+
+    public PreLoginDecision decidePreLogin(String username, String hostname, String ip, UUID clientUuid) {
         try {
             if (!Usernames.isValid(username)) {
                 return PreLoginDecision.deny("error.invalid-username");
@@ -74,7 +78,7 @@ public final class AuthService {
                 if (crackedHost) {
                     return PreLoginDecision.deny("premium.protected");
                 }
-                return PreLoginDecision.online();
+                return onlineOrRejectOffline(username, clientUuid);
             }
             if (crackedHost) {
                 if (!config().crackedEnabled()) {
@@ -86,13 +90,26 @@ public final class AuthService {
                 return PreLoginDecision.offline();
             }
             if (config().premiumEnabled()) {
-                return PreLoginDecision.online();
+                return onlineOrRejectOffline(username, clientUuid);
             }
             return config().crackedEnabled() ? PreLoginDecision.offline() : PreLoginDecision.deny("error.auth-disabled");
         } catch (DatabaseException ex) {
             logger.error("Database unavailable during pre-login", ex);
             return PreLoginDecision.deny("error.database");
         }
+    }
+
+    /**
+     * Premium hostnames stay online-mode. An offline client UUID is rejected
+     * before the Mojang handshake so the player sees the custom kick instead of
+     * the vanilla Invalid session screen. Failed premium verification is never
+     * converted into cracked authentication.
+     */
+    private PreLoginDecision onlineOrRejectOffline(String username, UUID clientUuid) {
+        if (OfflineUuids.looksOffline(username, clientUuid)) {
+            return PreLoginDecision.deny("premium.cracked-rejected");
+        }
+        return PreLoginDecision.online();
     }
 
     public AuthOutcome completePremiumLogin(String username, UUID premiumUuid, String ip) {

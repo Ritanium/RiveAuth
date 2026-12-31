@@ -61,6 +61,33 @@ class MessagesTest {
         assertNotNull(kick);
     }
 
+    @Test
+    void crackedPremiumRejectKickUsesMiniMessageAndDiscordPlaceholder() throws Exception {
+        Messages messages = new Messages(YamlFiles.loadResource("/messages.yml"));
+        Map<String, String> placeholders = Map.of("discord", "https://discord.gg/rivemc");
+        Component kick = messages.kick("premium.cracked-rejected", placeholders);
+        String plain = PlainTextComponentSerializer.plainText().serialize(kick);
+
+        assertTrue(plain.contains("RiveMC"));
+        assertTrue(plain.contains("Premium Users Server"));
+        assertTrue(plain.contains("You can't join this because it's only for original minecraft accounts"));
+        assertTrue(plain.contains("Join Using:"));
+        assertTrue(plain.contains("localhost:25565"));
+        assertTrue(plain.contains("Discord"));
+        assertTrue(plain.contains("https://discord.gg/rivemc"));
+        assertFalse(plain.contains("{discord}"));
+        assertFalse(plain.contains("<gold>"));
+        assertFalse(plain.contains("<red>"));
+        assertFalse(plain.contains("<pink>"));
+        assertFalse(plain.contains("Invalid session"));
+        assertTrue(plain.contains("\n"));
+        assertEquals(TextColor.fromHexString("#FFAA00"), firstColor(kick));
+        assertTrue(containsColor(kick, "#FF5555"));
+        assertTrue(containsColor(kick, "#55FF55"));
+        assertTrue(containsColor(kick, "#FF55FF"));
+        assertTrue(containsColor(kick, "#5555FF"));
+    }
+
     private static TextColor firstColor(Component component) {
         for (Component part : flatten(component)) {
             if (part.color() != null) {

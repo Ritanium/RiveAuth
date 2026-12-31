@@ -19,7 +19,7 @@ Reload does apply messages, timeouts, session flags that are read live, and rest
 
 ## Sections
 
-- `general`: server name, Discord invite, debug
+- `general`: server name, Discord invite (`general.discord`, default `https://discord.gg/YOUR_INVITE`), debug
 - `database`: engine, pool and retention
 - `premium`: enable, auto-login, username protection, timeout
 - `cracked`: enable, unclaimed premium names, registration limit
@@ -52,3 +52,5 @@ All player-facing and admin command responses are MiniMessage strings in `messag
 Command syntax such as `/login <password>` is written as literal text in the default messages.
 
 On startup and `/ra reload`, RiveAuth adds missing message keys. If a value still matches the previous shipped default, it is replaced with the new default. Custom edits are kept. Obsolete keys such as the old player help text are removed only when they still match the previous default.
+
+`premium.cracked-rejected` is the multi-line kick shown when a cracked or offline client tries the premium hostname. Edit those lines in `messages.yml`. `{discord}` is filled from `general.discord`. MiniMessage tags and HEX colours work on each line. `<pink>` is accepted as Minecraft pink (`light_purple`).

@@ -2,6 +2,7 @@
 
 ## 1.0.0 - 2026-12-31
 
+- Show a customizable `premium.cracked-rejected` kick when a cracked client joins the premium hostname, instead of the vanilla Invalid session text.
 - Hide `/riveauth` and its aliases from players who are not operators and lack an admin permission.
 - Remove `/authhelp`.
 - Improve MiniMessage command output and migrate unchanged `messages.yml` defaults without wiping custom edits.

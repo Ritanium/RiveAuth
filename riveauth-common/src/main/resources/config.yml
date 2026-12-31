@@ -3,6 +3,7 @@
 
 general:
   server-name: "Minecraft Server"
+  # Replaces {discord} in messages.yml, including the premium hostname reject kick.
   discord: "https://discord.gg/YOUR_INVITE"
   debug: false
 

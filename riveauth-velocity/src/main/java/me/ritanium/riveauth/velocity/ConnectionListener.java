@@ -44,7 +44,8 @@ public final class ConnectionListener {
         return EventTask.async(() -> {
             String ip = IpAddresses.stringify(event.getConnection().getRemoteAddress());
             String hostname = hostname(event.getConnection().getVirtualHost(), event.getConnection().getRawVirtualHost());
-            PreLoginDecision decision = plugin.runtime().auth().decidePreLogin(event.getUsername(), hostname, ip);
+            PreLoginDecision decision = plugin.runtime().auth().decidePreLogin(
+                    event.getUsername(), hostname, ip, event.getUniqueId());
             switch (decision.mode()) {
                 case DENY -> event.setResult(PreLoginEvent.PreLoginComponentResult.denied(kick(decision.messageKey(), event.getUsername())));
                 case FORCE_OFFLINE -> event.setResult(PreLoginEvent.PreLoginComponentResult.forceOfflineMode());

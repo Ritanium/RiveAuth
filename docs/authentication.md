@@ -4,6 +4,8 @@
 
 A Minecraft client sends a username before the proxy can know whether that client owns the matching Mojang account. If the proxy accepted both premium and cracked clients on one address, a cracked client could claim a premium name. RiveAuth therefore forces online-mode on the default hostname and offline-mode on the cracked hostname.
 
+When a cracked or offline client joins the premium hostname, RiveAuth denies the login before the Mojang handshake. The player sees `premium.cracked-rejected` from `messages.yml` instead of the vanilla Invalid session screen. `{discord}` is replaced from `general.discord` in `config.yml`.
+
 A username lookup or a client-supplied UUID is never treated as proof of premium ownership.
 
 ## Premium first

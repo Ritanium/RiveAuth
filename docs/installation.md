@@ -36,7 +36,7 @@ Velocity is the authentication authority. Paper never needs database credentials
 
 Minecraft cannot reliably tell a premium client from a cracked client that uses the same username on one hostname. RiveAuth therefore uses two addresses:
 
-- Default address, for example `play.example.com`: Velocity forces online-mode. The client must complete Mojang session authentication.
+- Default address, for example `play.example.com`: Velocity forces online-mode. The client must complete Mojang session authentication. Cracked clients are disconnected with the `premium.cracked-rejected` message.
 - Cracked address, default `cracked.localhost`: Velocity forces offline-mode. Point a real DNS name such as `cracked.example.com` at the same proxy and set `routing.cracked-hostname`.
 
 Premium-protected names are rejected on the cracked hostname. Failed premium authentication is never converted into cracked authentication.

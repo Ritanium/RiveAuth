@@ -15,6 +15,8 @@ Run `/ra database status` on Velocity. If SQLite cannot be written or MySQL/Mari
 
 That is expected. The default hostname forces premium authentication. Give cracked players the cracked hostname and set `routing.cracked-hostname` to that DNS name.
 
+A cracked client on the premium hostname is disconnected with `premium.cracked-rejected` from `messages.yml`. That replaces the vanilla Invalid session text. Clients older than 1.20.2 may omit the login UUID, and a cracked client that sends a version 4 UUID can still fail Mojang authentication with the vanilla session error.
+
 ## Premium players are kicked with an ownership conflict
 
 A cracked account already registered that name. Resolve it with `/ra conflict resolve`. Do not delete data until staff have chosen keep, rename, release, reserve or deny.

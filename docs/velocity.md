@@ -44,6 +44,7 @@ This forwarding secret is not the same value as RiveAuth `network.shared-secret`
 Important keys in `plugins/riveauth/config.yml`:
 
 - `routing.cracked-hostname`
+- `general.discord` (replaces `{discord}` in messages, including the premium hostname reject kick)
 - `network.auth-server`
 - `network.default-server`
 - `network.shared-secret`

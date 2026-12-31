@@ -54,5 +54,28 @@ class MessagesMigrationTest {
         assertTrue(stats instanceof List<?>);
         assertTrue(String.valueOf(((List<?>) stats).getFirst()).contains("Authentication statistics"));
         assertTrue(YamlFiles.asMap(updated.get("admin")).containsKey("audit-header"));
+        Map<String, Object> premium = YamlFiles.asMap(updated.get("premium"));
+        assertTrue(premium.get("cracked-rejected") instanceof List<?>);
+        List<?> reject = (List<?>) premium.get("cracked-rejected");
+        assertEquals("<gold><b>RiveMC</b></gold>", String.valueOf(reject.getFirst()));
+        assertTrue(reject.stream().anyMatch(line -> String.valueOf(line).contains("{discord}")));
+    }
+
+    @Test
+    void customPremiumRejectKickIsKept() throws Exception {
+        Path messages = dataDir.resolve("messages.yml");
+        Files.writeString(messages, """
+                premium:
+                  cracked-rejected:
+                    - "<red>Custom cracked reject"
+                    - "<gray>{discord}"
+                """);
+
+        ConfigService configs = new ConfigService(dataDir, new JulLogger(Logger.getLogger("test"), false));
+        configs.load();
+        Map<String, Object> updated = YamlFiles.load(messages);
+        List<?> reject = (List<?>) YamlFiles.asMap(updated.get("premium")).get("cracked-rejected");
+        assertEquals("<red>Custom cracked reject", String.valueOf(reject.getFirst()));
+        assertEquals("<gray>{discord}", String.valueOf(reject.get(1)));
     }
 }

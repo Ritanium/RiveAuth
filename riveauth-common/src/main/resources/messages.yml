@@ -1,5 +1,5 @@
 prefix: "<gradient:#6366F1:#22D3EE><bold>RiveAuth</bold></gradient>"
-messages-revision: 2
+messages-revision: 3
 
 login:
   required: '{prefix} <#FBBF24>Please log in with <#FFFFFF>/login [password]'
@@ -25,6 +25,16 @@ premium:
     - "<#F87171><bold>This username is protected by RiveAuth."
     - ""
     - "<#94A3B8>Only the original Minecraft account owner can use this username."
+  cracked-rejected:
+    - "<gold><b>RiveMC</b></gold>"
+    - "<dark_gray>Premium Users Server"
+    - ""
+    - "<red>You can't join this because it's only for original minecraft accounts"
+    - "<green>Join Using:"
+    - "<gold>localhost:25565"
+    - ""
+    - "<pink>Discord"
+    - "<blue>{discord}"
   no-password: "{prefix} <#F87171>Premium accounts do not use passwords."
 
 session:

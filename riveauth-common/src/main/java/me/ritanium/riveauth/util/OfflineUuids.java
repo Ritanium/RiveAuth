@@ -15,4 +15,27 @@ public final class OfflineUuids {
         String normalized = Usernames.normalize(username);
         return UUID.nameUUIDFromBytes(("OfflinePlayer:" + normalized).getBytes(StandardCharsets.UTF_8));
     }
+
+    /**
+     * Vanilla offline UUID computed from the username as the client sent it.
+     */
+    public static UUID vanilla(String username) {
+        String name = username == null ? "" : username;
+        return UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * True when the client-declared login UUID is an offline identity.
+     * Minecraft 1.20.2+ always sends this UUID. Premium accounts use version 4.
+     * A missing UUID cannot be classified and is treated as not offline.
+     */
+    public static boolean looksOffline(String username, UUID uuid) {
+        if (uuid == null) {
+            return false;
+        }
+        if (uuid.version() == 3) {
+            return true;
+        }
+        return uuid.equals(vanilla(username)) || uuid.equals(fromUsername(username));
+    }
 }
