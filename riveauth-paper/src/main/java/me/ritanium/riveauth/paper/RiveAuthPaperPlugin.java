@@ -1,0 +1,267 @@
+package me.ritanium.riveauth.paper;
+
+import me.ritanium.riveauth.RiveAuthVersion;
+import me.ritanium.riveauth.api.AccountType;
+import me.ritanium.riveauth.config.ConfigService;
+import me.ritanium.riveauth.log.JulLogger;
+import me.ritanium.riveauth.network.AuthStatePayload;
+import me.ritanium.riveauth.network.MessageTypes;
+import me.ritanium.riveauth.security.NetworkCrypto;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.messaging.PluginMessageListener;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, PluginMessageListener {
+    private final Map<UUID, PaperAuthState> states = new ConcurrentHashMap<>();
+    private final Map<UUID, ItemStack[]> hiddenInventories = new ConcurrentHashMap<>();
+    private final Map<UUID, ItemStack[]> hiddenArmor = new ConcurrentHashMap<>();
+
+    private ConfigService configs;
+    private NetworkCrypto crypto;
+    private SpawnManager spawns;
+    private JulLogger logger;
+
+    @Override
+    public void onEnable() {
+        this.logger = new JulLogger(getLogger(), false);
+        this.configs = new ConfigService(getDataFolder().toPath(), logger);
+        try {
+            configs.load();
+        } catch (Exception ex) {
+            getLogger().severe("Unable to load RiveAuth configuration: " + ex.getMessage());
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        if (configs.config().sharedSecret().length() < 16) {
+            getLogger().severe("network.shared-secret is missing. Paper will fail closed.");
+        } else {
+            this.crypto = new NetworkCrypto(configs.config().sharedSecret());
+        }
+        this.spawns = new SpawnManager(this);
+        getServer().getMessenger().registerIncomingPluginChannel(this, MessageTypes.CHANNEL, this);
+        getServer().getMessenger().registerOutgoingPluginChannel(this, MessageTypes.CHANNEL);
+        getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new RestrictionListener(this), this);
+        PaperCommands commands = new PaperCommands(this);
+        for (String name : new String[]{"riveauth", "login", "register", "changepassword", "logout", "session", "authhelp"}) {
+            if (getCommand(name) != null) {
+                getCommand(name).setExecutor(commands);
+                getCommand(name).setTabCompleter(commands);
+            }
+        }
+        Bukkit.getScheduler().runTaskTimer(this, this::enforceTimeouts, 20L, 20L);
+        getLogger().info("RiveAuth " + RiveAuthVersion.VERSION + " enabled on Paper");
+    }
+
+    @Override
+    public void onDisable() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            restore(player);
+        }
+        states.clear();
+        hiddenInventories.clear();
+        hiddenArmor.clear();
+    }
+
+    @Override
+    public void onPluginMessageReceived(String channel, Player player, byte[] message) {
+        if (!MessageTypes.CHANNEL.equals(channel)) {
+            return;
+        }
+        if (crypto == null) {
+            player.kick(configs.messages().kick("error.database", placeholders(player)));
+            return;
+        }
+        NetworkCrypto.VerifiedMessage verified = crypto.verify(message, player.getUniqueId());
+        if (!verified.valid()) {
+            getLogger().warning("Rejected unauthenticated plugin message for " + player.getName() + ": " + verified.reason());
+            return;
+        }
+        if (verified.type() == MessageTypes.AUTH_STATE) {
+            AuthStatePayload payload = AuthStatePayload.decode(verified.payload());
+            PaperAuthState state = states.computeIfAbsent(player.getUniqueId(), PaperAuthState::new);
+            boolean wasAuthenticated = state.authenticated();
+            state.apply(payload.authenticated(), payload.registered(), payload.accountType());
+            Bukkit.getScheduler().runTask(this, () -> applyState(player, state, wasAuthenticated));
+        } else if (verified.type() == MessageTypes.SPAWN_COMMAND) {
+            String command = new String(verified.payload(), StandardCharsets.UTF_8);
+            Bukkit.getScheduler().runTask(this, () -> handleSpawnCommand(player, command));
+        }
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        states.put(player.getUniqueId(), new PaperAuthState(player.getUniqueId()));
+        applyRestrictions(player);
+        requestAuthState(player);
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            PaperAuthState state = states.get(player.getUniqueId());
+            if (state != null && !state.authenticated() && configs.config().failClosed()) {
+                applyRestrictions(player);
+                spawns.teleportAuth(player, state.registered());
+                showPrompt(player, state.registered());
+            }
+        }, 10L);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        restore(player);
+        states.remove(player.getUniqueId());
+        hiddenInventories.remove(player.getUniqueId());
+        hiddenArmor.remove(player.getUniqueId());
+    }
+
+    public boolean restricted(Player player) {
+        PaperAuthState state = states.get(player.getUniqueId());
+        return state == null || !state.authenticated();
+    }
+
+    public ConfigService configs() {
+        return configs;
+    }
+
+    public SpawnManager spawns() {
+        return spawns;
+    }
+
+    public Map<String, String> placeholders(Player player) {
+        Map<String, String> values = new HashMap<>();
+        values.put("player", player == null ? "" : player.getName());
+        values.put("username", player == null ? "" : player.getName());
+        values.put("uuid", player == null ? "" : player.getUniqueId().toString());
+        values.put("discord", configs.config().discord());
+        values.put("version", RiveAuthVersion.VERSION);
+        values.put("server", configs.config().authServer());
+        return values;
+    }
+
+    private void applyState(Player player, PaperAuthState state, boolean wasAuthenticated) {
+        if (!player.isOnline()) {
+            return;
+        }
+        if (state.authenticated()) {
+            restore(player);
+            if (!wasAuthenticated) {
+                spawns.teleportAfter(player);
+                player.showTitle(Title.title(
+                        configs.messages().component("titles.success-title", placeholders(player)),
+                        configs.messages().component("titles.success-subtitle", placeholders(player)),
+                        Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2), Duration.ofMillis(200))
+                ));
+            }
+        } else {
+            applyRestrictions(player);
+            spawns.teleportAuth(player, state.registered());
+            showPrompt(player, state.registered());
+        }
+        byte[] confirm = crypto.sign(MessageTypes.AUTH_CONFIRM, player.getUniqueId(), new byte[]{1});
+        player.sendPluginMessage(this, MessageTypes.CHANNEL, confirm);
+    }
+
+    private void applyRestrictions(Player player) {
+        player.setInvulnerable(true);
+        player.setCollidable(false);
+        if (configs.config().blindness()) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 20 * 60 * 10, 1, false, false, false));
+        }
+        if (configs.config().hidePlayers()) {
+            for (Player other : Bukkit.getOnlinePlayers()) {
+                if (!other.equals(player)) {
+                    player.hidePlayer(this, other);
+                    other.hidePlayer(this, player);
+                }
+            }
+        }
+        if (configs.config().hideInventory() && !hiddenInventories.containsKey(player.getUniqueId())) {
+            hiddenInventories.put(player.getUniqueId(), player.getInventory().getContents());
+            hiddenArmor.put(player.getUniqueId(), player.getInventory().getArmorContents());
+            player.getInventory().clear();
+        }
+    }
+
+    private void restore(Player player) {
+        player.setInvulnerable(false);
+        player.setCollidable(true);
+        player.removePotionEffect(PotionEffectType.BLINDNESS);
+        for (Player other : Bukkit.getOnlinePlayers()) {
+            player.showPlayer(this, other);
+            other.showPlayer(this, player);
+        }
+        ItemStack[] contents = hiddenInventories.remove(player.getUniqueId());
+        ItemStack[] armor = hiddenArmor.remove(player.getUniqueId());
+        if (contents != null) {
+            player.getInventory().setContents(contents);
+        }
+        if (armor != null) {
+            player.getInventory().setArmorContents(armor);
+        }
+    }
+
+    private void showPrompt(Player player, boolean registered) {
+        String title = registered ? "titles.login-title" : "titles.register-title";
+        String subtitle = registered ? "titles.login-subtitle" : "titles.register-subtitle";
+        player.showTitle(Title.title(
+                configs.messages().component(title, placeholders(player)),
+                configs.messages().component(subtitle, placeholders(player)),
+                Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(3), Duration.ofMillis(200))
+        ));
+        Component message = configs.messages().component(registered ? "login.required" : "register.required", placeholders(player));
+        player.sendMessage(message);
+        player.sendActionBar(message);
+    }
+
+    private void requestAuthState(Player player) {
+        if (crypto == null) {
+            return;
+        }
+        byte[] request = crypto.sign(MessageTypes.AUTH_REQUEST, player.getUniqueId(), new byte[]{1});
+        player.sendPluginMessage(this, MessageTypes.CHANNEL, request);
+    }
+
+    private void handleSpawnCommand(Player player, String command) {
+        String[] args = command.split(" ");
+        if (args.length == 0) {
+            return;
+        }
+        if (args[0].equalsIgnoreCase("afterauth")) {
+            spawns.teleportAfter(player);
+            return;
+        }
+        new PaperCommands(this).onCommand(player, getCommand("riveauth"), "riveauth", args);
+    }
+
+    private void enforceTimeouts() {
+        long timeoutMs = configs.config().authTimeoutSeconds() * 1000L;
+        long now = System.currentTimeMillis();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            PaperAuthState state = states.get(player.getUniqueId());
+            if (state == null) {
+                continue;
+            }
+            if (!state.authenticated() && configs.config().failClosed() && now - state.lastUpdate() > timeoutMs + 5_000L && !state.authenticated()) {
+                // Keep restrictions in place; Velocity owns the kick timeout.
+                applyRestrictions(player);
+            }
+        }
+    }
+}
