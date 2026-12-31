@@ -1,6 +1,6 @@
 # Ownership conflict resolution
 
-Conflicts happen when a cracked account already owns a username and the verified premium owner later joins.
+A conflict is recorded when a cracked account already owns a username and the verified premium owner later joins with that name.
 
 RiveAuth will:
 
@@ -9,23 +9,33 @@ RiveAuth will:
 - record the conflict
 - notify administrators with `riveauth.admin.conflict`
 
+The premium owner is not authenticated and does not receive the cracked player's data.
+
 ## Commands
 
 ```text
 /ra conflicts
 /ra conflict info <player>
-/ra conflict resolve <player> <keep|rename|release|reserve|deny>
+/ra conflict resolve <player> keep
+/ra conflict resolve <player> rename <newname>
+/ra conflict resolve <player> release
+/ra conflict resolve <player> reserve
+/ra conflict resolve <player> deny
 /ra confirm
 ```
 
-Actions:
+Every resolve action requires confirmation.
 
-- `keep` — leave the cracked account in place
-- `rename` — rename the cracked account so the original name can be reused
-- `release` — delete the cracked registration without transferring data
-- `reserve` — reserve the username for the verified premium UUID
-- `deny` — keep denying the conflicting premium connection
+## Actions
 
-Premium status is never granted without verified session authentication. Deleting an account does not automatically remove a premium reservation.
+- `keep` records that staff chose to keep the cracked account. The premium owner remains blocked.
+- `deny` records that the conflicting premium connection stays denied. The cracked account is unchanged.
+- `rename <newname>` renames the cracked account to an explicit new name and reserves the original name for the verified premium UUID.
+- `release` deletes the cracked registration. It does not transfer inventories, permissions, balances or other plugin data.
+- `reserve` reserves the username for the verified premium UUID. If the cracked account still holds the name, rename or release it first.
 
-Account conversion does not move inventories, permissions, balances or other plugin data. Confirm every destructive step.
+Premium status is never granted by these commands. The premium owner must still join through the premium hostname and complete Mojang session authentication.
+
+Deleting or releasing an account does not automatically remove an existing premium reservation. Use `/ra premium unreserve` with confirmation if a reservation must be removed.
+
+Account conversion does not move plugin data. Confirm every destructive step and tell the affected players what will happen to their data.

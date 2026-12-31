@@ -27,6 +27,7 @@ RiveAuth is a production authentication plugin for Velocity networks with Paper 
 4. Start Velocity once so `plugins/riveauth/config.yml` is generated.
 5. Copy `network.shared-secret` from the Velocity config to every Paper backend config.
 6. Enable Velocity modern forwarding and firewall backend ports.
+7. Give cracked players the cracked hostname, default `cracked.localhost`.
 
 See the guides in [`docs/`](docs/).
 
@@ -53,3 +54,7 @@ Artifacts:
 - [Ownership conflicts](docs/conflicts.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Developer API](docs/api.md)
+
+## Limitations
+
+Premium and cracked clients that share a username cannot be distinguished on one hostname. Failed premium authentication is never converted into cracked login. IP sessions are weaker than password or premium authentication on shared networks. This release supports one Velocity proxy.

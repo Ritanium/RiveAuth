@@ -2,28 +2,51 @@
 
 Generated files:
 
-- `plugins/riveauth/config.yml`
-- `plugins/riveauth/messages.yml`
+- Velocity and Paper: `config.yml`
+- Velocity and Paper: `messages.yml`
+
+Paper only needs the shared secret, restriction, spawn and message settings. Database credentials belong on Velocity.
 
 ## Restart required
 
-These options are not applied by `/ra reload`:
+`/ra reload` does not apply:
 
 - `database.type`, host, port, name, credentials, pool size
 - `network.shared-secret`
 - Argon2 memory, iterations and parallelism
 
-## Defaults
+Reload does apply messages, timeouts, session flags that are read live, and restriction toggles.
 
-See the generated `config.yml`. Important defaults:
+## Sections
+
+- `general`: server name, Discord invite, debug
+- `database`: engine, pool and retention
+- `premium`: enable, auto-login, username protection, timeout
+- `cracked`: enable, unclaimed premium names, registration limit
+- `conflicts`: kick and notify behaviour
+- `routing`: premium and cracked hostnames
+- `sessions`: duration, IP binding, refresh, persistence
+- `passwords`: length, common-password checks, Argon2id cost
+- `authentication`: timeout, reminders, attempts, cooldown
+- `restrictions`: movement, chat, commands, inventory, effects
+- `titles` and `sounds`
+- `spawn`: auth, login, register and after locations
+- `network`: auth server, default server, return behaviour, shared secret
+- `audit` and `security`
+
+## Defaults
 
 - Session duration: 28800 seconds
 - Authentication timeout: 60 seconds
 - Password length: 8 to 64
 - Hashing: Argon2id
-- Premium hostname: default connection address
 - Cracked hostname: `cracked.localhost`
+- `premium.allow-offline-fallback`: false
 
-`premium.allow-offline-fallback` remains false. Even if it is enabled, a failed premium login is not converted into cracked authentication.
+Even if offline fallback is enabled, a failed premium login is not converted into cracked authentication.
 
-Player-facing text lives in `messages.yml` and uses MiniMessage. Placeholders include `{player}`, `{username}`, `{uuid}`, `{server}`, `{time}`, `{remaining}`, `{attempts}`, `{discord}`, `{account_type}`, `{version}`, `{reason}` and `{prefix}`.
+## Messages
+
+All player-facing and admin command responses are MiniMessage strings in `messages.yml`. Placeholders include `{player}`, `{username}`, `{uuid}`, `{server}`, `{time}`, `{remaining}`, `{attempts}`, `{discord}`, `{account_type}`, `{version}`, `{reason}` and `{prefix}`. User-controlled values are escaped before MiniMessage parsing.
+
+Command syntax such as `/login <password>` is written as literal text in the default messages.

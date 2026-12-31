@@ -2,6 +2,8 @@
 
 ## velocity.toml
 
+Use online mode on the proxy and modern forwarding:
+
 ```toml
 online-mode = true
 player-info-forwarding-mode = "modern"
@@ -12,11 +14,20 @@ lobby = "127.0.0.1:30067"
 try = ["auth"]
 ```
 
-Unauthenticated players are sent to `auth`. After authentication they are sent to `lobby` or their previous gameplay server.
+`try` should start with the authentication server. RiveAuth also forces unauthenticated players onto `network.auth-server` during `ServerPreConnectEvent`.
 
-## forwarding.secret
+Change the backend names with:
 
-Use the Velocity modern forwarding secret in `config/paper-global.yml` on every backend:
+```text
+/ra setauthserver auth
+/ra setdefaultserver lobby
+```
+
+Those commands write `config.yml` immediately. The named servers must already exist in `velocity.toml`.
+
+## Forwarding secret
+
+Copy Velocity's `forwarding.secret` into each Paper `config/paper-global.yml`:
 
 ```yaml
 proxies:
@@ -26,8 +37,28 @@ proxies:
     secret: "paste-velocity-forwarding-secret"
 ```
 
-This forwarding secret is not the same value as RiveAuth `network.shared-secret`.
+This forwarding secret is not the same value as RiveAuth `network.shared-secret`. Both are required.
+
+## RiveAuth proxy config
+
+Important keys in `plugins/riveauth/config.yml`:
+
+- `routing.cracked-hostname`
+- `network.auth-server`
+- `network.default-server`
+- `network.shared-secret`
+- `network.fail-closed`
+
+If the database cannot be opened, Velocity still starts, but RiveAuth denies logins.
 
 ## Firewall
 
-Bind Paper servers to localhost or a private interface. Do not expose backend ports to the internet.
+Bind Paper to localhost or a private interface. Do not expose backend ports. Direct connections skip Velocity authentication and must be blocked.
+
+## Permissions
+
+Grant LuckPerms nodes on the proxy. Account, session, premium and database commands execute on Velocity. A Paper-only admin node cannot manage accounts.
+
+## Single proxy
+
+This release keeps live authentication state in the Velocity process. Session rows are stored in the database, but two proxies would need a shared revocation channel that is not implemented. Run one Velocity instance.

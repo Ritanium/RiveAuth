@@ -2,24 +2,66 @@
 
 ## Player commands
 
-| Command | Aliases |
-|---|---|
-| `/register <password> <confirm>` | `/reg` |
-| `/login <password>` | `/l` |
-| `/changepassword <old> <new> <confirm>` | `/changepass` |
-| `/logout` | |
-| `/session` | |
-| `/authhelp` | |
+These commands are registered on Velocity.
 
-These commands are handled on Velocity. Passwords are never included in tab completion.
+| Command | Aliases | Purpose |
+|---|---|---|
+| `/register <password> <confirm>` | `/reg` | Create or finish a cracked account |
+| `/login <password>` | `/l` | Authenticate a cracked account |
+| `/changepassword <old> <new> <confirm>` | `/changepass` | Change a cracked password and invalidate the session |
+| `/logout` | | End the current session |
+| `/session` | | Show remaining session time |
+| `/authhelp` | | Show player help |
+
+Passwords are never offered in tab completion. Other plugins can still intercept these commands if they listen first. Do not log command arguments on a public network.
+
+Premium accounts cannot use password commands.
 
 ## Administration
 
 Main command: `/riveauth`, aliases `/ra` and `/rauth`.
 
-Account, session, premium, conflict, audit and database commands run on Velocity. Spawn commands can be run on Paper or forwarded from Velocity.
+Account, session, premium, conflict, audit and database commands run on Velocity. Spawn commands can be run on Paper or forwarded from Velocity to the current backend.
 
-Destructive commands require `/ra confirm`.
+Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` aborts the pending action.
+
+### Accounts
+
+- `/ra info <player>`
+- `/ra accounts [page]`
+- `/ra search <username>`
+- `/ra register <player>` creates a pending cracked account. The player must finish `/register`.
+- `/ra unregister <player>`
+- `/ra resetpassword <player>` clears the hash and requires `/register` again
+- `/ra setpassword <player> <password>` only if `security.allow-admin-setpassword` is true
+- `/ra forcechangepassword <player>`
+- `/ra forcelogout <player>`
+- `/ra lock <player>` / `/ra unlock <player>`
+- `/ra rename <player> <newname>`
+- `/ra deleteaccount <player>`
+
+Deleting an account does not remove a premium reservation.
+
+### Sessions, premium and conflicts
+
+- `/ra session info|remove|clearall|list|cleanup`
+- `/ra premium info|verify|reserve|unreserve|list`
+- `/ra conflicts`
+- `/ra conflict info <player>`
+- `/ra conflict resolve <player> <keep|rename <newname>|release|reserve|deny>`
+
+`/ra premium verify` checks a live online-mode connection. It does not treat a Mojang username lookup as proof. If the player is offline, they must reconnect through the premium hostname.
+
+### Maintenance
+
+- `/ra attempts <player>` / `/ra clearattempts <player>`
+- `/ra ipinfo <ip>` / `/ra ipblock <ip>` / `/ra ipunblock <ip>`
+- `/ra audit <player>`
+- `/ra stats`
+- `/ra database status|backup|cleanup`
+- `/ra reload`
+- `/ra version`
+- `/ra debug`
 
 ## Permissions
 
@@ -40,6 +82,4 @@ Destructive commands require `/ra confirm`.
 - `riveauth.admin.debug`
 - `riveauth.bypass.registrationlimit`
 
-No permission bypasses premium ownership verification.
-
-LuckPerms can assign these nodes on Velocity or Paper. Grant admin nodes on the proxy, because account commands execute there.
+No permission bypasses premium ownership verification. LuckPerms can assign these nodes on Velocity or Paper. Grant account-management nodes on the proxy.

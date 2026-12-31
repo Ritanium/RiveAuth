@@ -1,16 +1,30 @@
 # Premium and cracked authentication
 
+## Why two hostnames exist
+
+A Minecraft client sends a username before the proxy can know whether that client owns the matching Mojang account. If the proxy accepted both premium and cracked clients on one address, a cracked client could claim a premium name. RiveAuth therefore forces online-mode on the default hostname and offline-mode on the cracked hostname.
+
+A username lookup or a client-supplied UUID is never treated as proof of premium ownership.
+
 ## Premium first
 
-A player who joins the default hostname is forced through Mojang session authentication. On success RiveAuth creates a PREMIUM account, stores the verified UUID and reserves the username. Later cracked attempts using that name are rejected.
+1. The player joins the default hostname.
+2. Velocity forces Mojang session authentication.
+3. On success RiveAuth creates a PREMIUM account, stores the verified UUID and reserves the username.
+4. Later cracked attempts using that name are rejected, including case variants.
+
+If the premium player later changes their Minecraft name, RiveAuth finds the account by verified UUID and updates the stored username when the new name is free.
 
 ## Cracked first
 
-A cracked player joins the cracked hostname, registers with `/register`, and is stored as CRACKED with a consistent offline UUID derived from the normalized username. A username is not reserved just because it exists at Mojang.
+1. The player joins the cracked hostname.
+2. If the name is not reserved, they may register even when Mojang has an account with that name.
+3. `/register` stores a CRACKED account, an Argon2id hash and a consistent offline UUID derived from the normalized username.
+4. Later joins from the same IP can restore an 8-hour session.
 
 ## Premium owner after a cracked registration
 
-If the legitimate premium owner later authenticates with that username, RiveAuth does not overwrite the cracked account. The premium connection is rejected and a conflict is recorded for staff.
+If the legitimate premium owner later authenticates with that username, RiveAuth does not overwrite the cracked account, UUID or data. The premium connection is rejected and a conflict is recorded. Staff resolve it with `/ra conflict resolve`.
 
 ## Protected names
 
@@ -21,6 +35,10 @@ Once a verified premium player has reserved a username:
 - password login is refused
 - cracked sessions cannot bypass the reservation
 
-## Username changes
+## Sessions
 
-Premium username changes are applied from the verified UUID. If the new name belongs to another account, the connection is treated as a conflict.
+Sessions apply only to cracked accounts. Premium players always need a verified online-mode connection. Session limits are documented in [Security](../SECURITY.md).
+
+## Administrative verification
+
+`/ra premium verify <player>` reports the result of a live online-mode connection. If the player is offline, the command records the request and tells staff to have the player reconnect on the premium hostname. That reconnect is the supported verification flow.
