@@ -1,0 +1,115 @@
+prefix: "<gradient:#6366F1:#22D3EE><bold>RiveAuth</bold></gradient>"
+
+login:
+  required: "{prefix} <yellow>Please log in using /login <password>"
+  success: "{prefix} <green>Successfully authenticated!"
+  incorrect: "{prefix} <red>Incorrect password."
+  not-registered: "{prefix} <red>This account is not registered."
+  cooldown: "{prefix} <red>Too many failed attempts. Try again later."
+  already: "{prefix} <yellow>You are already authenticated."
+  must-change: "{prefix} <gold>Your password must be changed. Use /changepassword <old> <new> <confirm>"
+  reminder: "{prefix} <yellow>Please log in using /login <password>"
+
+register:
+  required: "{prefix} <yellow>Please register using /register <password> <confirm>"
+  success: "{prefix} <green>Your account has been registered!"
+  already: "{prefix} <red>This username is already registered."
+  ip-limit: "{prefix} <red>This IP address has reached the registration limit."
+  reminder: "{prefix} <yellow>Please register using /register <password> <confirm>"
+
+premium:
+  success: "{prefix} <green>Automatically authenticated with your premium account."
+  protected:
+    - "<red>This username is protected by RiveAuth."
+    - ""
+    - "<gray>Only the original Minecraft account owner can use this username."
+  no-password: "{prefix} <red>Premium accounts do not use passwords."
+
+session:
+  restored: "{prefix} <green>Your previous session has been restored."
+  expired: "{prefix} <yellow>Your session has expired. Please log in again."
+  remaining: "{prefix} <gray>Session remaining: <white>{remaining}"
+  none: "{prefix} <gray>You do not have an active session."
+
+conflict:
+  kick:
+    - "<red><bold>Account ownership conflict"
+    - ""
+    - "<gray>Your Minecraft username has already been registered on this server."
+    - ""
+    - "<gray>Please contact our support team to resolve this issue."
+    - ""
+    - "<aqua>Discord: {discord}"
+  notify: "{prefix} <gold>Ownership conflict for {username}. Use /ra conflicts."
+
+password:
+  mismatch: "{prefix} <red>Passwords do not match."
+  too-short: "{prefix} <red>Password is too short."
+  too-long: "{prefix} <red>Password is too long."
+  common: "{prefix} <red>That password is too common."
+  complexity: "{prefix} <red>Password must include upper case, lower case and a number."
+  invalid: "{prefix} <red>Password is invalid."
+  changed: "{prefix} <green>Password changed. Please log in again."
+
+logout:
+  success: "{prefix} <yellow>You have been logged out."
+
+timeout:
+  kick:
+    - "<red>Authentication timed out."
+    - "<gray>Please reconnect and log in."
+
+error:
+  database:
+    - "<red>Authentication is temporarily unavailable."
+    - "<gray>Please try again later."
+  locked:
+    - "<red>This account is locked."
+  ip-blocked:
+    - "<red>Your IP address is blocked."
+  invalid-username:
+    - "<red>Invalid username."
+  cracked-disabled:
+    - "<red>Offline authentication is disabled."
+  auth-disabled:
+    - "<red>Authentication is disabled."
+  no-permission: "{prefix} <red>You do not have permission to do that."
+  players-only: "{prefix} <red>Only players can use this command."
+  usage: "{prefix} <red>Usage: {reason}"
+  confirm: "{prefix} <gold>Type /ra confirm to proceed or /ra cancel to abort."
+  cancelled: "{prefix} <yellow>Pending action cancelled."
+  nothing-to-confirm: "{prefix} <red>There is no pending action."
+  not-authenticated: "{prefix} <red>You must authenticate first."
+  command-blocked: "{prefix} <red>You cannot use that command until you authenticate."
+
+help:
+  player:
+    - "{prefix} <gray>Authentication commands:"
+    - "<white>/register <password> <confirm> <gray>- create an account"
+    - "<white>/login <password> <gray>- authenticate"
+    - "<white>/changepassword <old> <new> <confirm> <gray>- change password"
+    - "<white>/logout <gray>- end your session"
+    - "<white>/session <gray>- show remaining session time"
+    - "<white>/authhelp <gray>- show this help"
+  admin:
+    - "{prefix} <gray>Administration: /ra help"
+
+admin:
+  info: "{prefix} <gray>{username} <white>{account_type} <gray>locked={reason}"
+  reloaded: "{prefix} <green>Configuration and messages reloaded."
+  version: "{prefix} <gray>RiveAuth {version}"
+  debug-on: "{prefix} <yellow>Debug logging enabled."
+  debug-off: "{prefix} <yellow>Debug logging disabled."
+  done: "{prefix} <green>Done."
+  not-found: "{prefix} <red>Account not found."
+  setup: "{prefix} <gray>Auth server={server} default={reason}"
+  checksetup-ok: "{prefix} <green>Setup looks complete."
+  checksetup-problem: "{prefix} <red>Setup problem: {reason}"
+
+titles:
+  login-title: "<gold>Login"
+  login-subtitle: "<gray>/login <password>"
+  register-title: "<gold>Register"
+  register-subtitle: "<gray>/register <password> <confirm>"
+  success-title: "<green>Authenticated"
+  success-subtitle: "<gray>Welcome, {player}"

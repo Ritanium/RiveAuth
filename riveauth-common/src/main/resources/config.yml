@@ -1,0 +1,147 @@
+# RiveAuth configuration
+# Options marked restart-required cannot be applied safely with /riveauth reload.
+
+general:
+  server-name: "Minecraft Server"
+  discord: "https://discord.gg/YOUR_INVITE"
+  debug: false
+
+database:
+  # SQLITE, MYSQL or MARIADB. Restart required.
+  type: SQLITE
+  host: localhost
+  port: 3306
+  name: riveauth
+  username: ""
+  password: ""
+  pool-size: 10
+  sqlite-file: riveauth.db
+  retention-days: 90
+
+premium:
+  enabled: true
+  auto-login: true
+  protect-usernames: true
+  # Failed premium verification never silently becomes cracked authentication.
+  allow-offline-fallback: false
+  timeout-ms: 8000
+  profile-cache-seconds: 300
+
+cracked:
+  enabled: true
+  allow-unclaimed-premium-usernames: true
+  max-registrations-per-ip: 3
+
+conflicts:
+  kick-premium-owner: true
+  notify-administrators: true
+  log-conflicts: true
+
+# Minecraft cannot reliably distinguish premium and cracked clients that share a
+# username on a single hostname. The default address forces Mojang session
+# authentication. Cracked players must join through the cracked hostname.
+routing:
+  premium-hostname: ""
+  cracked-hostname: "cracked.localhost"
+
+sessions:
+  enabled: true
+  duration: 28800
+  require-same-ip: true
+  refresh-on-reconnect: false
+  persist-across-restarts: true
+
+passwords:
+  minimum-length: 8
+  maximum-length: 64
+  prevent-common-passwords: true
+  require-complexity: false
+  hashing: ARGON2ID
+  argon2-memory-kb: 19456
+  argon2-iterations: 3
+  argon2-parallelism: 1
+
+authentication:
+  timeout: 60
+  reminder-interval: 5
+  maximum-attempts: 5
+  cooldown: 300
+
+restrictions:
+  movement: true
+  camera: true
+  chat: true
+  commands: true
+  inventory: true
+  interactions: true
+  damage: true
+  item-drop: true
+  item-pickup: true
+  server-switching: true
+  blindness: false
+  hide-players: false
+  hide-inventory: false
+  allowed-commands:
+    - login
+    - l
+    - register
+    - reg
+    - authhelp
+
+titles:
+  enabled: true
+  fade-in: 10
+  stay: 60
+  fade-out: 10
+
+sounds:
+  enabled: true
+  success: "minecraft:entity.player.levelup"
+  reminder: "minecraft:block.note_block.pling"
+
+spawn:
+  teleport-after-auth: true
+  separate-login-register: false
+  auth:
+    world: world
+    x: 0.5
+    y: 64.0
+    z: 0.5
+    yaw: 0.0
+    pitch: 0.0
+  login:
+    world: world
+    x: 0.5
+    y: 64.0
+    z: 0.5
+    yaw: 0.0
+    pitch: 0.0
+  register:
+    world: world
+    x: 0.5
+    y: 64.0
+    z: 0.5
+    yaw: 0.0
+    pitch: 0.0
+  after:
+    world: world
+    x: 0.5
+    y: 64.0
+    z: 0.5
+    yaw: 0.0
+    pitch: 0.0
+
+network:
+  auth-server: "auth"
+  default-server: "lobby"
+  return-to-previous-server: true
+  fail-closed: true
+  # Generated automatically if empty. Copy this exact value to every Paper backend.
+  shared-secret: "CHANGE_ME"
+
+audit:
+  enabled: true
+
+security:
+  allow-admin-setpassword: false
+  hash-rate-limit: 20
