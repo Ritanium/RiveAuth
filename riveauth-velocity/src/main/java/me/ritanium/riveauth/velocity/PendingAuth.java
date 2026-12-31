@@ -13,6 +13,7 @@ public final class PendingAuth {
     private volatile boolean authenticated;
     private volatile Instant startedAt = Instant.now();
     private volatile String lastServer;
+    private volatile boolean holdOnAuth;
 
     public PendingAuth(UUID playerId, String username, String ip, AuthOutcome outcome) {
         this.playerId = playerId;
@@ -61,5 +62,14 @@ public final class PendingAuth {
 
     public void unauthenticate() {
         this.authenticated = false;
+        this.holdOnAuth = false;
+    }
+
+    public boolean holdOnAuth() {
+        return holdOnAuth;
+    }
+
+    public void setHoldOnAuth(boolean holdOnAuth) {
+        this.holdOnAuth = holdOnAuth;
     }
 }

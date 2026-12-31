@@ -16,7 +16,9 @@ public final class Placeholders {
         }
         String result = template;
         for (Map.Entry<String, String> entry : values.entrySet()) {
-            String safe = escape(entry.getValue());
+            String raw = entry.getValue() == null ? "" : entry.getValue();
+            // Prefix is a trusted MiniMessage template, not player input.
+            String safe = "prefix".equals(entry.getKey()) ? raw : escape(raw);
             result = result.replace("{" + entry.getKey() + "}", safe);
         }
         return result;

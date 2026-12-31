@@ -115,6 +115,10 @@ public final class ConnectionListener {
                     outcome.messageKey(),
                     MessageSupport.placeholders(plugin, player.getUsername(), null, null)
             ));
+            if (outcome.accountType() == me.ritanium.riveauth.api.AccountType.PREMIUM) {
+                pending.setHoldOnAuth(true);
+                schedulePremiumTransfer(player);
+            }
         }
     }
 
@@ -127,7 +131,7 @@ public final class ConnectionListener {
             return;
         }
         String authServer = plugin.runtime().configs().config().authServer();
-        if (!pending.authenticated()) {
+        if (!pending.authenticated() || pending.holdOnAuth()) {
             Optional<RegisteredServer> auth = plugin.proxy().getServer(authServer);
             if (auth.isEmpty()) {
                 player.disconnect(kick("error.database", player.getUsername()));
@@ -197,6 +201,23 @@ public final class ConnectionListener {
         if (verified.type() == MessageTypes.AUTH_REQUEST || verified.type() == MessageTypes.AUTH_CONFIRM) {
             plugin.messenger().sendAuthState(player);
         }
+    }
+
+    private void schedulePremiumTransfer(Player player) {
+        int hold = Math.max(0, plugin.runtime().configs().config().premiumHoldSeconds());
+        plugin.proxy().getScheduler().buildTask(plugin, () -> {
+            PendingAuth pending = plugin.pending(player.getUniqueId());
+            if (pending == null || !pending.authenticated() || !player.isActive()) {
+                return;
+            }
+            pending.setHoldOnAuth(false);
+            String destination = plugin.runtime().configs().config().defaultServer();
+            if (plugin.runtime().configs().config().returnToPreviousServer() && pending.lastServer() != null) {
+                destination = pending.lastServer();
+            }
+            plugin.proxy().getServer(destination)
+                    .ifPresent(server -> player.createConnectionRequest(server).fireAndForget());
+        }).delay(Duration.ofSeconds(hold)).schedule();
     }
 
     private void scheduleTimeout(Player player) {

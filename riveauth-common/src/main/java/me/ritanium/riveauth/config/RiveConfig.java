@@ -253,6 +253,10 @@ public final class RiveConfig {
         return string("network.default-server", "lobby");
     }
 
+    public int premiumHoldSeconds() {
+        return integer("premium.hold-seconds", 3);
+    }
+
     public boolean returnToPreviousServer() {
         return bool("network.return-to-previous-server", true);
     }

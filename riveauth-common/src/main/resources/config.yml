@@ -22,6 +22,7 @@ premium:
   enabled: true
   auto-login: true
   protect-usernames: true
+  hold-seconds: 3
   # Failed premium verification never silently becomes cracked authentication.
   allow-offline-fallback: false
   timeout-ms: 8000

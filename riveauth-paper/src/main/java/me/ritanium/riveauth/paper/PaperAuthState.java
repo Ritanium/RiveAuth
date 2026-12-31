@@ -20,8 +20,16 @@ public final class PaperAuthState {
         return playerId;
     }
 
+    public boolean confirmed() {
+        return confirmed;
+    }
+
     public boolean authenticated() {
         return authenticated && confirmed;
+    }
+
+    public boolean premium() {
+        return accountType == AccountType.PREMIUM;
     }
 
     public boolean registered() {

@@ -117,7 +117,9 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             if (state != null && !state.authenticated() && configs.config().failClosed()) {
                 applyRestrictions(player);
                 spawns.teleportAuth(player, state.registered());
-                showPrompt(player, state.registered());
+                if (state.confirmed() && !state.premium()) {
+                    showPrompt(player, state.registered());
+                }
             }
         }, 10L);
     }
@@ -168,20 +170,31 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         if (state.authenticated()) {
             restore(player);
             if (!wasAuthenticated) {
-                if (!restorePreviousLocation(player)) {
-                    spawns.teleportAfter(player);
+                if (state.premium()) {
+                    playConfiguredSound(player, "success");
+                    player.showTitle(Title.title(
+                            configs.messages().component("titles.premium-title", placeholders(player)),
+                            configs.messages().component("titles.premium-subtitle", placeholders(player)),
+                            Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2), Duration.ofMillis(200))
+                    ));
+                } else {
+                    if (!restorePreviousLocation(player)) {
+                        spawns.teleportAfter(player);
+                    }
+                    playConfiguredSound(player, "success");
+                    player.showTitle(Title.title(
+                            configs.messages().component("titles.success-title", placeholders(player)),
+                            configs.messages().component("titles.success-subtitle", placeholders(player)),
+                            Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2), Duration.ofMillis(200))
+                    ));
                 }
-                playConfiguredSound(player, "success");
-                player.showTitle(Title.title(
-                        configs.messages().component("titles.success-title", placeholders(player)),
-                        configs.messages().component("titles.success-subtitle", placeholders(player)),
-                        Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2), Duration.ofMillis(200))
-                ));
             }
         } else {
             applyRestrictions(player);
             spawns.teleportAuth(player, state.registered());
-            showPrompt(player, state.registered());
+            if (!state.premium()) {
+                showPrompt(player, state.registered());
+            }
         }
         byte[] confirm = crypto.sign(MessageTypes.AUTH_CONFIRM, player.getUniqueId(), new byte[]{1});
         player.sendPluginMessage(this, MessageTypes.CHANNEL, confirm);

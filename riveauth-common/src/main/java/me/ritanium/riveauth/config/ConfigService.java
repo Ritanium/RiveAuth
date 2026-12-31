@@ -51,6 +51,7 @@ public final class ConfigService {
             logger.warn("Restart-required settings changed; keeping previous database, hashing and secret values until restart.");
         }
         this.config = next;
+        mergeMissingMessages(messagesPath);
         this.messages = new Messages(YamlFiles.load(messagesPath));
         logger.setDebug(config.debug());
     }

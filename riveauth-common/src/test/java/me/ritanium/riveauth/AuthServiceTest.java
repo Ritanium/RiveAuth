@@ -69,6 +69,7 @@ class AuthServiceTest {
         AuthOutcome outcome = auth.completePremiumLogin("Ritanium", premium, "127.0.0.1");
         assertEquals(AuthOutcome.Status.AUTHENTICATED, outcome.status());
         assertEquals(AccountType.PREMIUM, outcome.account().type());
+        assertTrue(outcome.authenticated());
         assertTrue(repository.isReserved("ritanium"));
 
         PreLoginDecision cracked = auth.decidePreLogin("Ritanium", "cracked.localhost", "10.0.0.2");

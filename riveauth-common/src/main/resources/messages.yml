@@ -1,22 +1,22 @@
 prefix: "<gradient:#6366F1:#22D3EE><bold>RiveAuth</bold></gradient>"
 
 login:
-  required: "{prefix} <yellow>Please log in using /login <password>"
+  required: '{prefix} <yellow>Please log in using /login [password]'
   success: "{prefix} <green>Successfully authenticated!"
   incorrect: "{prefix} <red>Incorrect password."
   not-registered: "{prefix} <red>This account is not registered."
   cooldown: "{prefix} <red>Too many failed attempts. Try again later."
   already: "{prefix} <yellow>You are already authenticated."
-  must-change: "{prefix} <gold>Your password must be changed. Use /changepassword <old> <new> <confirm>"
-  reminder: "{prefix} <yellow>Please log in using /login <password>"
+  must-change: '{prefix} <gold>Your password must be changed. Use /changepassword [old] [new] [confirm]'
+  reminder: '{prefix} <yellow>Please log in using /login [password]'
 
 register:
-  required: "{prefix} <yellow>Please register using /register <password> <confirm>"
+  required: '{prefix} <yellow>Please register using /register [password] [confirm]'
   success: "{prefix} <green>Your account has been registered!"
   already: "{prefix} <red>This username is already registered."
   ip-limit: "{prefix} <red>This IP address has reached the registration limit."
-  reminder: "{prefix} <yellow>Please register using /register <password> <confirm>"
-  pending: "{prefix} <yellow>An administrator created this account. Finish setup with /register <password> <confirm>"
+  reminder: '{prefix} <yellow>Please register using /register [password] [confirm]'
+  pending: '{prefix} <yellow>An administrator created this account. Finish setup with /register [password] [confirm]'
 
 premium:
   success: "{prefix} <green>Automatically authenticated with your premium account."
@@ -92,26 +92,26 @@ error:
 help:
   player:
     - "{prefix} <gray>Authentication commands:"
-    - "<white>/register <password> <confirm> <gray>- create an account"
-    - "<white>/login <password> <gray>- authenticate"
-    - "<white>/changepassword <old> <new> <confirm> <gray>- change password"
+    - '<white>/register [password] [confirm] <gray>- create an account'
+    - '<white>/login [password] <gray>- authenticate'
+    - '<white>/changepassword [old] [new] [confirm] <gray>- change password'
     - "<white>/logout <gray>- end your session"
     - "<white>/session <gray>- show remaining session time"
     - "<white>/authhelp <gray>- show this help"
   admin:
     - "{prefix} <gray>Administration commands:"
-    - "<white>/ra info <player> <gray>- account information"
+    - '<white>/ra info [player] <gray>- account information'
     - "<white>/ra accounts [page] <gray>- list accounts"
-    - "<white>/ra search <username> <gray>- search accounts"
-    - "<white>/ra register <player> <gray>- create a pending cracked account"
-    - "<white>/ra unregister <player> <gray>- remove a cracked registration"
-    - "<white>/ra resetpassword <player> <gray>- start a secure password reset"
-    - "<white>/ra setpassword <player> <password> <gray>- set a password if enabled"
-    - "<white>/ra forcechangepassword <player> <gray>- require a password change"
-    - "<white>/ra forcelogout <player> <gray>- end the current session"
-    - "<white>/ra lock|unlock <player>"
-    - "<white>/ra rename <player> <newname>"
-    - "<white>/ra deleteaccount <player>"
+    - '<white>/ra search [username] <gray>- search accounts'
+    - '<white>/ra register [player] <gray>- create a pending cracked account'
+    - '<white>/ra unregister [player] <gray>- remove a cracked registration'
+    - '<white>/ra resetpassword [player] <gray>- start a secure password reset'
+    - '<white>/ra setpassword [player] [password] <gray>- set a password if enabled'
+    - '<white>/ra forcechangepassword [player] <gray>- require a password change'
+    - '<white>/ra forcelogout [player] <gray>- end the current session'
+    - '<white>/ra lock|unlock [player]'
+    - '<white>/ra rename [player] [newname]'
+    - '<white>/ra deleteaccount [player]'
     - "<white>/ra session info|remove|clearall|list|cleanup"
     - "<white>/ra premium info|verify|reserve|unreserve|list"
     - "<white>/ra conflicts <gray>- list ownership conflicts"
@@ -121,7 +121,7 @@ help:
     - "<white>/ra reload|version|debug|confirm|cancel"
     - "<white>/ra setup|checksetup|setspawn|spawn|delspawn"
     - "<white>/ra setloginspawn|setregisterspawn|setafterspawn"
-    - "<white>/ra setauthserver <server>|setdefaultserver <server>"
+    - '<white>/ra setauthserver [server]|setdefaultserver [server]'
   paper:
     - "{prefix} <gray>Paper setup commands:"
     - "<white>/riveauth setup|checksetup"
@@ -167,7 +167,7 @@ admin:
   conflict-none: "{prefix} <gray>No unresolved ownership conflicts."
   conflict-info: "{prefix} <gray>{username}: resolved={reason} premium={uuid} cracked={account_type}"
   conflict-missing: "{prefix} <red>No ownership conflict found for {username}."
-  conflict-rename-needed: "{prefix} <red>Usage: /ra conflict resolve <player> rename <newname>"
+  conflict-rename-needed: '{prefix} <red>Usage: /ra conflict resolve [player] rename [newname]'
   conflict-kept: "{prefix} <green>Kept the existing cracked account for {username}. The premium owner remains blocked until a later rename or release."
   conflict-denied: "{prefix} <green>Recorded a deny decision for {username}. The premium connection stays blocked and the cracked account is unchanged."
   conflict-reserved: "{prefix} <green>Reserved {username} for the verified premium UUID. Rename or release the cracked account before the premium owner can join."
@@ -191,3 +191,13 @@ admin:
   spawn-missing: "{prefix} <red>Auth spawn is missing or its world is unavailable."
   spawn-present: "{prefix} <green>Auth spawn is set."
   paper-unknown: "{prefix} <red>Unknown Paper subcommand."
+
+titles:
+  login-title: "<gold>Login"
+  login-subtitle: '<gray>/login [password]'
+  register-title: "<gold>Register"
+  register-subtitle: '<gray>/register [password] [confirm]'
+  success-title: "<green>Authenticated"
+  success-subtitle: "<gray>Welcome, {player}"
+  premium-title: "<green>Premium account"
+  premium-subtitle: "<gray>Sending you to the lobby"
