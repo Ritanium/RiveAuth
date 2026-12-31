@@ -1,0 +1,52 @@
+# Gradle
+.gradle/
+build/
+**/build/
+out/
+.kotlin/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+.classpath
+.project
+.settings/
+bin/
+
+# Java
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+hs_err_pid*
+replay_pid*
+
+# Local environment and secrets
+.env
+.env.*
+*.secret
+forwarding.secret
+network.secret
+local.properties
+
+# Databases and runtime data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+plugins/
+run/
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test servers
+/tmp-server/
+/smoke/

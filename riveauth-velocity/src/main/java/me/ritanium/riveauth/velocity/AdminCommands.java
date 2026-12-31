@@ -1,0 +1,782 @@
+package me.ritanium.riveauth.velocity;
+
+import com.velocitypowered.api.command.CommandSource;
+import com.velocitypowered.api.command.SimpleCommand;
+import com.velocitypowered.api.proxy.Player;
+import me.ritanium.riveauth.RiveAuthVersion;
+import me.ritanium.riveauth.api.AccountType;
+import me.ritanium.riveauth.auth.AuthService;
+import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.database.ConflictRecord;
+import me.ritanium.riveauth.database.SessionRecord;
+import me.ritanium.riveauth.security.PasswordHasher;
+import me.ritanium.riveauth.security.PasswordPolicy;
+import me.ritanium.riveauth.util.IpAddresses;
+import me.ritanium.riveauth.util.Usernames;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class AdminCommands implements SimpleCommand {
+    private final RiveAuthVelocityPlugin plugin;
+    private final Map<String, PendingAction> pending = new ConcurrentHashMap<>();
+
+    public AdminCommands(RiveAuthVelocityPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public void execute(Invocation invocation) {
+        CommandSource source = invocation.source();
+        plugin.runAsync(() -> handle(source, invocation.arguments()));
+    }
+
+    private void handle(CommandSource source, String[] args) {
+        if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
+            source.sendMessage(plugin.runtime().configs().messages().kick("help.admin", values(source)));
+            return;
+        }
+        String sub = args[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "info" -> info(source, args);
+            case "accounts" -> accounts(source, args);
+            case "search" -> search(source, args);
+            case "register" -> adminRegister(source, args);
+            case "unregister" -> confirm(source, "unregister", args);
+            case "resetpassword" -> resetPassword(source, args);
+            case "setpassword" -> setPassword(source, args);
+            case "forcechangepassword" -> forceChange(source, args);
+            case "forcelogout" -> forceLogout(source, args);
+            case "lock" -> lock(source, args, true);
+            case "unlock" -> lock(source, args, false);
+            case "rename" -> rename(source, args);
+            case "deleteaccount" -> confirm(source, "deleteaccount", args);
+            case "session" -> session(source, args);
+            case "premium" -> premium(source, args);
+            case "conflicts" -> conflicts(source);
+            case "conflict" -> conflict(source, args);
+            case "attempts" -> attempts(source, args);
+            case "clearattempts" -> clearAttempts(source, args);
+            case "ipinfo" -> ipInfo(source, args);
+            case "ipblock" -> ipBlock(source, args, true);
+            case "ipunblock" -> ipBlock(source, args, false);
+            case "audit" -> audit(source, args);
+            case "stats" -> stats(source);
+            case "database" -> database(source, args);
+            case "reload" -> reload(source);
+            case "version" -> send(source, "admin.version", Map.of("version", RiveAuthVersion.VERSION));
+            case "debug" -> debug(source);
+            case "confirm" -> confirmPending(source);
+            case "cancel" -> cancel(source);
+            case "setup", "checksetup", "setspawn", "spawn", "delspawn", "setloginspawn", "setloginsppawn",
+                 "setregisterspawn", "setafterspawn", "setauthserver", "setdefaultserver" -> spawn(source, args);
+            default -> usage(source, "/ra help");
+        }
+    }
+
+    private void info(CommandSource source, String[] args) {
+        if (!require(source, Permissions.INFO) || args.length < 2) {
+            usage(source, "/ra info <player>");
+            return;
+        }
+        Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(args[1]);
+        if (account.isEmpty()) {
+            send(source, "admin.not-found");
+            return;
+        }
+        AccountRecord record = account.get();
+        send(source, "admin.info", Map.of(
+                "username", record.username(),
+                "account_type", record.type().name(),
+                "uuid", record.premiumUuid() == null ? record.offlineUuid().toString() : record.premiumUuid().toString(),
+                "reason", String.valueOf(record.locked())
+        ));
+    }
+
+    private void accounts(CommandSource source, String[] args) {
+        if (!require(source, Permissions.INFO)) {
+            return;
+        }
+        int page = args.length > 1 ? parsePage(args[1]) : 1;
+        int total = plugin.runtime().repository().countAccounts();
+        int pages = Math.max(1, (int) Math.ceil(total / 10.0));
+        send(source, "admin.accounts-header", Map.of(
+                "page", String.valueOf(page),
+                "remaining", String.valueOf(pages),
+                "attempts", String.valueOf(total)
+        ));
+        for (AccountRecord record : plugin.runtime().repository().listAccounts((page - 1) * 10, 10)) {
+            send(source, "admin.account-line", Map.of(
+                    "username", record.username(),
+                    "account_type", record.type().name(),
+                    "reason", String.valueOf(record.id())
+            ));
+        }
+    }
+
+    private void search(CommandSource source, String[] args) {
+        if (!require(source, Permissions.INFO) || args.length < 2) {
+            usage(source, "/ra search <username>");
+            return;
+        }
+        for (AccountRecord record : plugin.runtime().repository().search(args[1])) {
+            send(source, "admin.search-line", Map.of("username", record.username(), "account_type", record.type().name()));
+        }
+    }
+
+    private void adminRegister(CommandSource source, String[] args) {
+        if (!require(source, Permissions.REGISTER) || args.length < 2) {
+            usage(source, "/ra register <player>");
+            return;
+        }
+        AuthService.CommandResult result = plugin.runtime().auth().createPendingCracked(args[1], "admin");
+        if (!result.success()) {
+            send(source, result.messageKey(), Map.of("username", args[1]));
+            return;
+        }
+        Optional<Player> player = plugin.proxy().getPlayer(args[1]);
+        send(source, player.isPresent() ? "admin.register-created" : "admin.register-offline", Map.of("username", args[1]));
+        player.ifPresent(online -> online.sendMessage(plugin.runtime().configs().messages().component(
+                "register.pending", MessageSupport.placeholders(plugin, online.getUsername(), null, null))));
+        plugin.runtime().repository().audit(actor(source), "ADMIN_REGISTER", Usernames.normalize(args[1]), "pending-password");
+    }
+
+    private void resetPassword(CommandSource source, String[] args) {
+        if (!require(source, Permissions.PASSWORD_RESET) || args.length < 2) {
+            usage(source, "/ra resetpassword <player>");
+            return;
+        }
+        Optional<AccountRecord> account = cracked(args[1]);
+        if (account.isEmpty()) {
+            send(source, "admin.not-found");
+            return;
+        }
+        plugin.runtime().repository().setPassword(account.get().id(), null, true);
+        plugin.runtime().repository().audit(actor(source), "RESET_PASSWORD", account.get().usernameNormalized(), "hash-cleared");
+        plugin.proxy().getPlayer(args[1]).ifPresent(player -> {
+            PendingAuth pendingAuth = plugin.pending(player.getUniqueId());
+            if (pendingAuth != null) {
+                pendingAuth.unauthenticate();
+                plugin.messenger().sendAuthState(player);
+            }
+            player.sendMessage(plugin.runtime().configs().messages().component(
+                    "register.pending", MessageSupport.placeholders(plugin, player.getUsername(), null, null)));
+        });
+        send(source, "admin.done");
+    }
+
+    private void setPassword(CommandSource source, String[] args) {
+        if (!require(source, Permissions.PASSWORD_SET) || args.length < 3) {
+            usage(source, "/ra setpassword <player> <password>");
+            return;
+        }
+        if (!plugin.runtime().configs().config().allowAdminSetPassword()) {
+            send(source, "password.set-disabled");
+            return;
+        }
+        send(source, "password.set-warning");
+        plugin.logger().warn("Administrator " + actor(source) + " used setpassword; command logs may contain secrets.");
+        Optional<AccountRecord> account = cracked(args[1]);
+        if (account.isEmpty()) {
+            send(source, "admin.not-found");
+            return;
+        }
+        PasswordPolicy.Result validation = new PasswordPolicy(plugin.runtime().configs().config()).validate(args[2], args[2]);
+        if (validation != PasswordPolicy.Result.OK) {
+            send(source, "password.invalid");
+            return;
+        }
+        char[] chars = PasswordHasher.chars(args[2]);
+        String hash = new PasswordHasher(
+                plugin.runtime().configs().config().argonMemoryKb(),
+                plugin.runtime().configs().config().argonIterations(),
+                plugin.runtime().configs().config().argonParallelism()
+        ).hash(chars);
+        PasswordHasher.wipe(chars);
+        plugin.runtime().repository().setPassword(account.get().id(), hash, true);
+        plugin.runtime().repository().audit(actor(source), "SET_PASSWORD", account.get().usernameNormalized(), "sessions-invalidated");
+        send(source, "admin.done");
+    }
+
+    private void forceChange(CommandSource source, String[] args) {
+        if (!require(source, Permissions.PASSWORD_RESET) || args.length < 2) {
+            usage(source, "/ra forcechangepassword <player>");
+            return;
+        }
+        Optional<AccountRecord> account = cracked(args[1]);
+        if (account.isEmpty()) {
+            send(source, "admin.not-found");
+            return;
+        }
+        plugin.runtime().repository().setMustChangePassword(account.get().id(), true);
+        plugin.runtime().repository().deleteSession(account.get().id());
+        send(source, "admin.done");
+    }
+
+    private void forceLogout(CommandSource source, String[] args) {
+        if (!require(source, Permissions.SESSION) || args.length < 2) {
+            usage(source, "/ra forcelogout <player>");
+            return;
+        }
+        plugin.runtime().auth().logout(args[1]);
+        plugin.proxy().getPlayer(args[1]).ifPresent(player -> {
+            PendingAuth pendingAuth = plugin.pending(player.getUniqueId());
+            if (pendingAuth != null) {
+                pendingAuth.unauthenticate();
+            }
+            plugin.messenger().sendAuthState(player);
+            player.disconnect(plugin.runtime().configs().messages().component(
+                    "logout.success", MessageSupport.placeholders(plugin, player.getUsername(), null, null)));
+        });
+        send(source, "admin.done");
+    }
+
+    private void lock(CommandSource source, String[] args, boolean locked) {
+        if (!require(source, Permissions.ADMIN) || args.length < 2) {
+            usage(source, locked ? "/ra lock <player>" : "/ra unlock <player>");
+            return;
+        }
+        Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(args[1]);
+        if (account.isEmpty()) {
+            send(source, "admin.not-found");
+            return;
+        }
+        plugin.runtime().repository().setLocked(account.get().id(), locked);
+        plugin.runtime().repository().audit(actor(source), locked ? "LOCK" : "UNLOCK", account.get().usernameNormalized(), "");
+        if (locked) {
+            plugin.proxy().getPlayer(args[1]).ifPresent(player -> player.disconnect(
+                    plugin.runtime().configs().messages().kick("error.locked",
+                            MessageSupport.placeholders(plugin, player.getUsername(), null, null))));
+        }
+        send(source, "admin.done");
+    }
+
+    private void rename(CommandSource source, String[] args) {
+        if (!require(source, Permissions.ADMIN) || args.length < 3) {
+            usage(source, "/ra rename <player> <newname>");
+            return;
+        }
+        Optional<AccountRecord> account = cracked(args[1]);
+        if (account.isEmpty() || !Usernames.isValid(args[2])) {
+            send(source, "admin.not-found");
+            return;
+        }
+        plugin.runtime().repository().updateUsername(account.get().id(), args[2]);
+        plugin.runtime().repository().audit(actor(source), "RENAME", Usernames.normalize(args[2]), "from=" + args[1]);
+        send(source, "admin.done");
+    }
+
+    private void session(CommandSource source, String[] args) {
+        if (!require(source, Permissions.SESSION) || args.length < 2) {
+            usage(source, "/ra session <info|remove|clearall|list|cleanup>");
+            return;
+        }
+        switch (args[1].toLowerCase(Locale.ROOT)) {
+            case "info" -> {
+                if (args.length < 3) {
+                    usage(source, "/ra session info <player>");
+                    return;
+                }
+                Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(args[2]);
+                if (account.isEmpty()) {
+                    send(source, "admin.not-found");
+                    return;
+                }
+                Optional<SessionRecord> session = plugin.runtime().repository().findSession(account.get().id());
+                if (session.isEmpty()) {
+                    send(source, "admin.session-none", Map.of("username", args[2]));
+                    return;
+                }
+                send(source, "admin.session-info", Map.of(
+                        "username", args[2],
+                        "reason", session.get().ip(),
+                        "time", session.get().expiresAt().toString()
+                ));
+            }
+            case "remove" -> {
+                if (args.length < 3) {
+                    usage(source, "/ra session remove <player>");
+                    return;
+                }
+                plugin.runtime().repository().findByUsername(args[2])
+                        .ifPresent(account -> plugin.runtime().repository().deleteSession(account.id()));
+                send(source, "admin.done");
+            }
+            case "clearall" -> confirm(source, "session-clearall", args);
+            case "list" -> {
+                for (SessionRecord session : plugin.runtime().repository().listSessions()) {
+                    send(source, "admin.session-line", Map.of(
+                            "reason", String.valueOf(session.accountId()),
+                            "uuid", session.ip(),
+                            "time", session.expiresAt().toString()
+                    ));
+                }
+            }
+            case "cleanup" -> send(source, "admin.session-cleanup", Map.of(
+                    "attempts", String.valueOf(plugin.runtime().repository().cleanupExpiredSessions())));
+            default -> usage(source, "/ra session <info|remove|clearall|list|cleanup>");
+        }
+    }
+
+    private void premium(CommandSource source, String[] args) {
+        if (!require(source, Permissions.PREMIUM) || args.length < 2) {
+            usage(source, "/ra premium <info|verify|reserve|unreserve|list>");
+            return;
+        }
+        switch (args[1].toLowerCase(Locale.ROOT)) {
+            case "info" -> {
+                if (args.length < 3) {
+                    usage(source, "/ra premium info <player>");
+                    return;
+                }
+                boolean reserved = plugin.runtime().repository().isReserved(args[2]);
+                Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(args[2]);
+                send(source, "admin.premium-info", Map.of(
+                        "username", args[2],
+                        "reason", String.valueOf(reserved),
+                        "account_type", account.map(AccountRecord::type).map(Enum::name).orElse("none"),
+                        "uuid", account.flatMap(value -> Optional.ofNullable(value.premiumUuid())).map(Object::toString).orElse("-")
+                ));
+            }
+            case "verify" -> verifyPremium(source, args);
+            case "reserve" -> {
+                if (args.length < 3) {
+                    usage(source, "/ra premium reserve <username>");
+                    return;
+                }
+                plugin.runtime().repository().reserveUsername(args[2], null, actor(source));
+                plugin.runtime().repository().audit(actor(source), "RESERVE", Usernames.normalize(args[2]), "manual");
+                send(source, "admin.done");
+            }
+            case "unreserve" -> confirm(source, "unreserve", args);
+            case "list" -> {
+                List<String> names = plugin.runtime().repository().listReservations();
+                if (names.isEmpty()) {
+                    send(source, "admin.premium-list-empty");
+                    return;
+                }
+                names.forEach(name -> send(source, "admin.premium-list-line", Map.of("username", name)));
+            }
+            default -> usage(source, "/ra premium <info|verify|reserve|unreserve|list>");
+        }
+    }
+
+    private void verifyPremium(CommandSource source, String[] args) {
+        if (args.length < 3) {
+            usage(source, "/ra premium verify <player>");
+            return;
+        }
+        Optional<Player> online = plugin.proxy().getPlayer(args[2]);
+        if (online.isEmpty()) {
+            send(source, "admin.premium-verify-reconnect", Map.of("username", args[2]));
+            plugin.runtime().repository().audit(actor(source), "PREMIUM_VERIFY", Usernames.normalize(args[2]), "awaiting-reconnect");
+            return;
+        }
+        Player player = online.get();
+        if (!player.isOnlineMode()) {
+            send(source, "admin.premium-verify-offline-mode", Map.of("username", player.getUsername()));
+            return;
+        }
+        Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(player.getUsername());
+        if (account.isPresent() && account.get().premiumUuid() != null
+                && !account.get().premiumUuid().equals(player.getUniqueId())) {
+            send(source, "admin.premium-verify-mismatch", Map.of("username", player.getUsername(), "uuid", player.getUniqueId().toString()));
+            return;
+        }
+        send(source, "admin.premium-verify-online", Map.of("username", player.getUsername(), "uuid", player.getUniqueId().toString()));
+        plugin.runtime().repository().audit(actor(source), "PREMIUM_VERIFY", Usernames.normalize(player.getUsername()),
+                "verified-uuid=" + player.getUniqueId());
+    }
+
+    private void conflicts(CommandSource source) {
+        if (!require(source, Permissions.CONFLICT)) {
+            return;
+        }
+        List<ConflictRecord> conflicts = plugin.runtime().repository().unresolvedConflicts();
+        if (conflicts.isEmpty()) {
+            send(source, "admin.conflict-none");
+            return;
+        }
+        for (ConflictRecord conflict : conflicts) {
+            send(source, "admin.conflict-line", Map.of(
+                    "username", conflict.usernameNormalized(),
+                    "reason", String.valueOf(conflict.id()),
+                    "uuid", conflict.premiumUuid().toString()
+            ));
+        }
+    }
+
+    private void conflict(CommandSource source, String[] args) {
+        if (!require(source, Permissions.CONFLICT) || args.length < 2) {
+            usage(source, "/ra conflict <info|resolve> <player> [action]");
+            return;
+        }
+        if (args[1].equalsIgnoreCase("info") && args.length >= 3) {
+            Optional<ConflictRecord> conflict = plugin.runtime().repository().findConflict(args[2]);
+            if (conflict.isEmpty()) {
+                send(source, "admin.conflict-missing", Map.of("username", args[2]));
+                return;
+            }
+            send(source, "admin.conflict-info", Map.of(
+                    "username", conflict.get().usernameNormalized(),
+                    "reason", String.valueOf(conflict.get().resolved()),
+                    "uuid", conflict.get().premiumUuid().toString(),
+                    "account_type", conflict.get().crackedAccountId() == null ? "none" : String.valueOf(conflict.get().crackedAccountId())
+            ));
+            return;
+        }
+        if (args[1].equalsIgnoreCase("resolve") && args.length >= 4) {
+            String action = args[3].toLowerCase(Locale.ROOT);
+            if (action.equals("rename") && (args.length < 5 || !Usernames.isValid(args[4]))) {
+                send(source, "admin.conflict-rename-needed");
+                return;
+            }
+            confirm(source, "conflict-resolve", args);
+            return;
+        }
+        usage(source, "/ra conflict resolve <player> <keep|rename <newname>|release|reserve|deny>");
+    }
+
+    private void attempts(CommandSource source, String[] args) {
+        if (!require(source, Permissions.AUDIT) || args.length < 2) {
+            usage(source, "/ra attempts <player>");
+            return;
+        }
+        long since = Instant.now().minusSeconds(plugin.runtime().configs().config().loginCooldownSeconds()).toEpochMilli();
+        send(source, "admin.attempts", Map.of(
+                "username", args[1],
+                "attempts", String.valueOf(plugin.runtime().repository().failedAttempts(args[1], since))
+        ));
+    }
+
+    private void clearAttempts(CommandSource source, String[] args) {
+        if (!require(source, Permissions.AUDIT) || args.length < 2) {
+            usage(source, "/ra clearattempts <player>");
+            return;
+        }
+        plugin.runtime().repository().clearAttempts(args[1]);
+        send(source, "admin.done");
+    }
+
+    private void ipInfo(CommandSource source, String[] args) {
+        if (!require(source, Permissions.AUDIT) || args.length < 2 || !IpAddresses.isValid(args[1])) {
+            send(source, "error.invalid-ip");
+            return;
+        }
+        send(source, "admin.ip-info", Map.of(
+                "reason", args[1],
+                "attempts", String.valueOf(plugin.runtime().repository().isIpBlocked(args[1]))
+        ));
+        plugin.runtime().repository().accountsByIp(args[1])
+                .forEach(account -> send(source, "admin.ip-account", Map.of("username", account.username())));
+    }
+
+    private void ipBlock(CommandSource source, String[] args, boolean block) {
+        if (!require(source, Permissions.ADMIN) || args.length < 2 || !IpAddresses.isValid(args[1])) {
+            usage(source, block ? "/ra ipblock <ip>" : "/ra ipunblock <ip>");
+            return;
+        }
+        if (block) {
+            plugin.runtime().repository().blockIp(args[1], "manual", actor(source));
+        } else {
+            plugin.runtime().repository().unblockIp(args[1]);
+        }
+        plugin.runtime().repository().audit(actor(source), block ? "IP_BLOCK" : "IP_UNBLOCK", args[1], "");
+        send(source, "admin.done");
+    }
+
+    private void audit(CommandSource source, String[] args) {
+        if (!require(source, Permissions.AUDIT) || args.length < 2) {
+            usage(source, "/ra audit <player>");
+            return;
+        }
+        List<String> rows = plugin.runtime().repository().auditFor(args[1], 15);
+        if (rows.isEmpty()) {
+            send(source, "admin.audit-empty", Map.of("username", args[1]));
+            return;
+        }
+        rows.forEach(line -> send(source, "admin.audit-line", Map.of("reason", line)));
+    }
+
+    private void stats(CommandSource source) {
+        if (!require(source, Permissions.INFO)) {
+            return;
+        }
+        send(source, "admin.stats", Map.of(
+                "attempts", String.valueOf(plugin.runtime().repository().countAccounts()),
+                "uuid", String.valueOf(plugin.runtime().repository().countByType(AccountType.PREMIUM)),
+                "account_type", String.valueOf(plugin.runtime().repository().countByType(AccountType.CRACKED)),
+                "remaining", String.valueOf(plugin.runtime().repository().countSessions()),
+                "time", String.valueOf(plugin.runtime().repository().countConflicts())
+        ));
+    }
+
+    private void database(CommandSource source, String[] args) {
+        if (!require(source, Permissions.DATABASE) || args.length < 2) {
+            usage(source, "/ra database <status|backup|cleanup>");
+            return;
+        }
+        switch (args[1].toLowerCase(Locale.ROOT)) {
+            case "status" -> send(source, plugin.runtime().database().healthy() ? "admin.database-ok" : "admin.database-down");
+            case "backup" -> backup(source);
+            case "cleanup" -> send(source, "admin.database-cleanup", Map.of(
+                    "attempts", String.valueOf(plugin.runtime().repository().cleanup(plugin.runtime().configs().config().retentionDays()))));
+            default -> usage(source, "/ra database <status|backup|cleanup>");
+        }
+    }
+
+    private void backup(CommandSource source) {
+        try {
+            Path dir = plugin.runtime().configs().dataDirectory().resolve("backups");
+            Files.createDirectories(dir);
+            if (plugin.runtime().database().sqlite()) {
+                Path sourceDb = plugin.runtime().configs().dataDirectory()
+                        .resolve(plugin.runtime().configs().config().sqliteFile());
+                Path target = dir.resolve("riveauth-" + Instant.now().toEpochMilli() + ".db");
+                Files.copy(sourceDb, target);
+                send(source, "admin.backup-sqlite", Map.of("reason", target.getFileName().toString()));
+            } else {
+                send(source, "admin.backup-networked");
+            }
+        } catch (Exception ex) {
+            plugin.logger().error("Backup failed", ex);
+            send(source, "error.backup-failed");
+        }
+    }
+
+    private void reload(CommandSource source) {
+        if (!require(source, Permissions.RELOAD)) {
+            return;
+        }
+        try {
+            plugin.runtime().configs().reloadMessagesAndSafeConfig();
+            send(source, "admin.reloaded");
+        } catch (Exception ex) {
+            plugin.logger().error("Reload failed", ex);
+            send(source, "error.reload-failed");
+        }
+    }
+
+    private void debug(CommandSource source) {
+        if (!require(source, Permissions.DEBUG)) {
+            return;
+        }
+        boolean next = !plugin.logger().debugEnabled();
+        plugin.logger().setDebug(next);
+        send(source, next ? "admin.debug-on" : "admin.debug-off");
+    }
+
+    private void spawn(CommandSource source, String[] args) {
+        if (!require(source, Permissions.SPAWN)) {
+            return;
+        }
+        String sub = args[0].equalsIgnoreCase("setloginsppawn") ? "setloginspawn" : args[0].toLowerCase(Locale.ROOT);
+        if (sub.equals("setup")) {
+            source.sendMessage(plugin.runtime().configs().messages().kick("admin.setup-help", values(source)));
+            checkSetup(source);
+            return;
+        }
+        if (sub.equals("checksetup")) {
+            checkSetup(source);
+            return;
+        }
+        if (sub.equals("setauthserver") || sub.equals("setdefaultserver")) {
+            if (args.length < 2) {
+                usage(source, "/ra " + sub + " <server>");
+                return;
+            }
+            if (plugin.proxy().getServer(args[1]).isEmpty()) {
+                send(source, "error.unknown-server", Map.of("server", args[1]));
+                return;
+            }
+            try {
+                String key = sub.equals("setauthserver") ? "auth-server" : "default-server";
+                plugin.runtime().configs().setNetworkServer(key, args[1]);
+                send(source, "admin.server-set", Map.of("reason", key, "server", args[1]));
+            } catch (Exception ex) {
+                plugin.logger().error("Unable to save server setting", ex);
+                send(source, "error.reload-failed");
+            }
+            return;
+        }
+        if (!(source instanceof Player player)) {
+            send(source, "error.players-only");
+            return;
+        }
+        plugin.messenger().sendSpawnCommand(player, String.join(" ", args));
+        send(source, "admin.spawn-forwarded");
+    }
+
+    private void checkSetup(CommandSource source) {
+        boolean auth = plugin.proxy().getServer(plugin.runtime().configs().config().authServer()).isPresent();
+        boolean lobby = plugin.proxy().getServer(plugin.runtime().configs().config().defaultServer()).isPresent();
+        boolean secret = plugin.runtime().configs().config().sharedSecret().length() >= 16;
+        send(source, "admin.setup", Map.of(
+                "server", plugin.runtime().configs().config().authServer(),
+                "reason", plugin.runtime().configs().config().defaultServer()
+        ));
+        if (auth && lobby && secret) {
+            send(source, "admin.checksetup-ok");
+        } else {
+            send(source, "admin.checksetup-problem", Map.of("reason", "auth=" + auth + " default=" + lobby + " secret=" + secret));
+        }
+    }
+
+    private void confirm(CommandSource source, String action, String[] args) {
+        pending.put(actor(source), new PendingAction(action, args, Instant.now().plusSeconds(30)));
+        send(source, "error.confirm");
+    }
+
+    private void confirmPending(CommandSource source) {
+        PendingAction action = pending.remove(actor(source));
+        if (action == null || action.expires().isBefore(Instant.now())) {
+            send(source, "error.nothing-to-confirm");
+            return;
+        }
+        switch (action.action()) {
+            case "unregister", "deleteaccount" -> {
+                Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(action.args()[1]);
+                if (account.isPresent() && account.get().cracked()) {
+                    plugin.runtime().repository().deleteAccount(account.get().id());
+                    plugin.runtime().repository().audit(actor(source), "DELETE_ACCOUNT", account.get().usernameNormalized(),
+                            "reservation-retained");
+                }
+            }
+            case "session-clearall" -> plugin.runtime().repository().clearSessions();
+            case "unreserve" -> {
+                if (action.args().length >= 3) {
+                    plugin.runtime().repository().unreserveUsername(action.args()[2]);
+                    plugin.runtime().repository().audit(actor(source), "UNRESERVE", Usernames.normalize(action.args()[2]), "");
+                }
+            }
+            case "conflict-resolve" -> resolveConflict(source, action.args());
+            default -> {
+            }
+        }
+        send(source, "admin.done");
+    }
+
+    private void resolveConflict(CommandSource source, String[] args) {
+        Optional<ConflictRecord> conflict = plugin.runtime().repository().findConflict(args[2]);
+        Optional<AccountRecord> cracked = plugin.runtime().repository().findByUsername(args[2]);
+        if (conflict.isEmpty()) {
+            send(source, "admin.conflict-missing", Map.of("username", args[2]));
+            return;
+        }
+        String action = args[3].toLowerCase(Locale.ROOT);
+        switch (action) {
+            case "keep" -> send(source, "admin.conflict-kept", Map.of("username", args[2]));
+            case "deny" -> send(source, "admin.conflict-denied", Map.of("username", args[2]));
+            case "rename" -> {
+                if (cracked.isEmpty() || args.length < 5) {
+                    send(source, "admin.conflict-rename-needed");
+                    return;
+                }
+                plugin.runtime().repository().updateUsername(cracked.get().id(), args[4]);
+                plugin.runtime().repository().reserveUsername(args[2], conflict.get().premiumUuid(), actor(source));
+                send(source, "admin.conflict-renamed", Map.of("username", args[2], "reason", args[4]));
+            }
+            case "release" -> {
+                cracked.ifPresent(account -> plugin.runtime().repository().deleteAccount(account.id()));
+                send(source, "admin.conflict-released", Map.of("username", args[2]));
+            }
+            case "reserve" -> {
+                if (cracked.isPresent()) {
+                    send(source, "admin.conflict-blocked", Map.of("username", args[2]));
+                    return;
+                }
+                plugin.runtime().repository().reserveUsername(args[2], conflict.get().premiumUuid(), actor(source));
+                send(source, "admin.conflict-reserved", Map.of("username", args[2]));
+            }
+            default -> {
+                usage(source, "/ra conflict resolve <player> <keep|rename <newname>|release|reserve|deny>");
+                return;
+            }
+        }
+        plugin.runtime().repository().resolveConflict(conflict.get().id(), action, actor(source));
+        plugin.runtime().repository().audit(actor(source), "CONFLICT_RESOLVE", Usernames.normalize(args[2]), action);
+    }
+
+    private void cancel(CommandSource source) {
+        pending.remove(actor(source));
+        send(source, "error.cancelled");
+    }
+
+    private Optional<AccountRecord> cracked(String username) {
+        return plugin.runtime().repository().findByUsername(username).filter(AccountRecord::cracked);
+    }
+
+    private boolean require(CommandSource source, String permission) {
+        if (Permissions.has(source, permission)) {
+            return true;
+        }
+        send(source, "error.no-permission");
+        return false;
+    }
+
+    private void send(CommandSource source, String key) {
+        send(source, key, Map.of());
+    }
+
+    private void send(CommandSource source, String key, Map<String, String> extra) {
+        Map<String, String> values = values(source);
+        values.putAll(extra);
+        source.sendMessage(plugin.runtime().configs().messages().component(key, values));
+    }
+
+    private void usage(CommandSource source, String usage) {
+        send(source, "error.usage", Map.of("reason", usage));
+    }
+
+    private Map<String, String> values(CommandSource source) {
+        return new HashMap<>(MessageSupport.placeholders(plugin, actor(source), null, null));
+    }
+
+    private static String actor(CommandSource source) {
+        return source instanceof Player player ? player.getUsername() : "CONSOLE";
+    }
+
+    private static int parsePage(String value) {
+        try {
+            return Math.max(1, Integer.parseInt(value));
+        } catch (NumberFormatException ex) {
+            return 1;
+        }
+    }
+
+    @Override
+    public List<String> suggest(Invocation invocation) {
+        String[] args = invocation.arguments();
+        if (args.length <= 1) {
+            return filter(List.of("help", "info", "accounts", "search", "register", "unregister", "resetpassword",
+                    "setpassword", "forcechangepassword", "forcelogout", "lock", "unlock", "rename", "deleteaccount",
+                    "session", "premium", "conflicts", "conflict", "attempts", "clearattempts", "ipinfo", "ipblock",
+                    "ipunblock", "audit", "stats", "database", "reload", "version", "debug", "confirm", "cancel",
+                    "setup", "checksetup", "setspawn", "spawn", "setauthserver", "setdefaultserver"),
+                    args.length == 0 ? "" : args[0]);
+        }
+        return List.of();
+    }
+
+    private static List<String> filter(List<String> values, String prefix) {
+        String lower = prefix.toLowerCase(Locale.ROOT);
+        List<String> result = new ArrayList<>();
+        for (String value : values) {
+            if (value.startsWith(lower)) {
+                result.add(value);
+            }
+        }
+        return result;
+    }
+
+    private record PendingAction(String action, String[] args, Instant expires) {
+    }
+}

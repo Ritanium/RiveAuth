@@ -1,0 +1,94 @@
+package me.ritanium.riveauth;
+
+import me.ritanium.riveauth.config.Messages;
+import me.ritanium.riveauth.config.YamlFiles;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class MessagesTest {
+    @Test
+    void titleKeysExistAndPrefixIsParsed() throws Exception {
+        Messages messages = new Messages(YamlFiles.loadResource("/messages.yml"));
+        Map<String, String> placeholders = Map.of("player", "Ritanium");
+
+        String registerTitle = PlainTextComponentSerializer.plainText()
+                .serialize(messages.component("titles.register-title", placeholders));
+        String registerSubtitle = PlainTextComponentSerializer.plainText()
+                .serialize(messages.component("titles.register-subtitle", placeholders));
+        String loginTitle = PlainTextComponentSerializer.plainText()
+                .serialize(messages.component("titles.login-title", placeholders));
+        String chat = PlainTextComponentSerializer.plainText()
+                .serialize(messages.component("register.required", placeholders));
+
+        assertEquals("Register", registerTitle);
+        assertEquals("/register [password] [confirm]", registerSubtitle);
+        assertEquals("Login", loginTitle);
+        assertFalse(chat.contains("Missing message"));
+        assertFalse(chat.contains("<gradient"));
+        assertFalse(chat.contains("<yellow>"));
+        assertTrue(chat.contains("RiveAuth"));
+        assertTrue(chat.contains("/register [password] [confirm]"));
+    }
+
+    @Test
+    void hexAndGradientColorsAreParsedNotEscaped() throws Exception {
+        Messages messages = new Messages(YamlFiles.loadResource("/messages.yml"));
+        Component shortHex = Messages.deserialize("<#6366F1>Hello");
+        Component verboseHex = Messages.deserialize("<color:#6366F1>Hello</color>");
+        Component title = messages.component("titles.register-title", Map.of());
+        Component chat = messages.component("premium.success", Map.of());
+        Component kick = messages.kick("premium.protected", Map.of());
+
+        assertEquals(TextColor.fromHexString("#6366F1"), firstColor(shortHex));
+        assertEquals(TextColor.fromHexString("#6366F1"), firstColor(verboseHex));
+        assertEquals(TextColor.fromHexString("#6366F1"), firstColor(title));
+        assertTrue(containsColor(chat, "#6366F1") || containsColor(chat, "#22D3EE"));
+        assertFalse(PlainTextComponentSerializer.plainText().serialize(chat).contains("<#"));
+        assertFalse(PlainTextComponentSerializer.plainText().serialize(chat).contains("<color:#"));
+        assertFalse(PlainTextComponentSerializer.plainText().serialize(chat).contains("<gradient"));
+        assertNotNull(kick);
+    }
+
+    private static TextColor firstColor(Component component) {
+        for (Component part : flatten(component)) {
+            if (part.color() != null) {
+                return part.color();
+            }
+        }
+        return component.color();
+    }
+
+    private static boolean containsColor(Component component, String hex) {
+        TextColor expected = TextColor.fromHexString(hex);
+        for (Component part : flatten(component)) {
+            if (expected.equals(part.color())) {
+                return true;
+            }
+        }
+        return expected.equals(component.color());
+    }
+
+    private static List<Component> flatten(Component component) {
+        List<Component> parts = new ArrayList<>();
+        parts.add(component);
+        if (component instanceof TextComponent text) {
+            parts.add(text);
+        }
+        for (Component child : component.children()) {
+            parts.addAll(flatten(child));
+        }
+        return parts;
+    }
+}

@@ -1,0 +1,203 @@
+prefix: "<gradient:#6366F1:#22D3EE><bold>RiveAuth</bold></gradient>"
+
+login:
+  required: '{prefix} <yellow>Please log in using /login [password]'
+  success: "{prefix} <color:#22D3EE>Successfully authenticated!"
+  incorrect: "{prefix} <red>Incorrect password."
+  not-registered: "{prefix} <red>This account is not registered."
+  cooldown: "{prefix} <red>Too many failed attempts. Try again later."
+  already: "{prefix} <yellow>You are already authenticated."
+  must-change: '{prefix} <gold>Your password must be changed. Use /changepassword [old] [new] [confirm]'
+  reminder: '{prefix} <yellow>Please log in using /login [password]'
+
+register:
+  required: '{prefix} <yellow>Please register using /register [password] [confirm]'
+  success: "{prefix} <#22D3EE>Your account has been registered!"
+  already: "{prefix} <red>This username is already registered."
+  ip-limit: "{prefix} <red>This IP address has reached the registration limit."
+  reminder: '{prefix} <yellow>Please register using /register [password] [confirm]'
+  pending: '{prefix} <yellow>An administrator created this account. Finish setup with /register [password] [confirm]'
+
+premium:
+  success: "{prefix} <#6366F1>Automatically authenticated with your premium account."
+  protected:
+    - "<red>This username is protected by RiveAuth."
+    - ""
+    - "<gray>Only the original Minecraft account owner can use this username."
+  no-password: "{prefix} <red>Premium accounts do not use passwords."
+
+session:
+  restored: "{prefix} <green>Your previous session has been restored."
+  expired: "{prefix} <yellow>Your session has expired. Please log in again."
+  remaining: "{prefix} <gray>Session remaining: <white>{remaining}"
+  none: "{prefix} <gray>You do not have an active session."
+
+conflict:
+  kick:
+    - "<red><bold>Account ownership conflict"
+    - ""
+    - "<gray>Your Minecraft username has already been registered on this server."
+    - ""
+    - "<gray>Please contact our support team to resolve this issue."
+    - ""
+    - "<aqua>Discord: {discord}"
+  notify: "{prefix} <gold>Ownership conflict for {username}. Use /ra conflicts."
+
+password:
+  mismatch: "{prefix} <red>Passwords do not match."
+  too-short: "{prefix} <red>Password is too short."
+  too-long: "{prefix} <red>Password is too long."
+  common: "{prefix} <red>That password is too common."
+  complexity: "{prefix} <red>Password must include upper case, lower case and a number."
+  invalid: "{prefix} <red>Password is invalid."
+  changed: "{prefix} <green>Password changed. Please log in again."
+  set-disabled: "{prefix} <red>Direct password setting is disabled. Use /ra resetpassword instead."
+  set-warning: "{prefix} <gold>Direct password setting can leak secrets through command logs."
+
+logout:
+  success: "{prefix} <yellow>You have been logged out."
+
+timeout:
+  kick:
+    - "<red>Authentication timed out."
+    - "<gray>Please reconnect and log in."
+
+error:
+  database:
+    - "<red>Authentication is temporarily unavailable."
+    - "<gray>Please try again later."
+  locked:
+    - "<red>This account is locked."
+  ip-blocked:
+    - "<red>Your IP address is blocked."
+  invalid-username:
+    - "<red>Invalid username."
+  cracked-disabled:
+    - "<red>Offline authentication is disabled."
+  auth-disabled:
+    - "<red>Authentication is disabled."
+  no-permission: "{prefix} <red>You do not have permission to do that."
+  players-only: "{prefix} <red>Only players can use this command."
+  usage: "{prefix} <red>Usage: {reason}"
+  confirm: "{prefix} <gold>Type /ra confirm to proceed or /ra cancel to abort."
+  cancelled: "{prefix} <yellow>Pending action cancelled."
+  nothing-to-confirm: "{prefix} <red>There is no pending action."
+  not-authenticated: "{prefix} <red>You must authenticate first."
+  command-blocked: "{prefix} <red>You cannot use that command until you authenticate."
+  unknown-server: "{prefix} <red>Unknown Velocity server: {server}"
+  invalid-ip: "{prefix} <red>Invalid IP address."
+  reload-failed: "{prefix} <red>Reload failed."
+  backup-failed: "{prefix} <red>Backup failed."
+
+help:
+  player:
+    - "{prefix} <gray>Authentication commands:"
+    - '<white>/register [password] [confirm] <gray>- create an account'
+    - '<white>/login [password] <gray>- authenticate'
+    - '<white>/changepassword [old] [new] [confirm] <gray>- change password'
+    - "<white>/logout <gray>- end your session"
+    - "<white>/session <gray>- show remaining session time"
+    - "<white>/authhelp <gray>- show this help"
+  admin:
+    - "{prefix} <gray>Administration commands:"
+    - '<white>/ra info [player] <gray>- account information'
+    - "<white>/ra accounts [page] <gray>- list accounts"
+    - '<white>/ra search [username] <gray>- search accounts'
+    - '<white>/ra register [player] <gray>- create a pending cracked account'
+    - '<white>/ra unregister [player] <gray>- remove a cracked registration'
+    - '<white>/ra resetpassword [player] <gray>- start a secure password reset'
+    - '<white>/ra setpassword [player] [password] <gray>- set a password if enabled'
+    - '<white>/ra forcechangepassword [player] <gray>- require a password change'
+    - '<white>/ra forcelogout [player] <gray>- end the current session'
+    - '<white>/ra lock|unlock [player]'
+    - '<white>/ra rename [player] [newname]'
+    - '<white>/ra deleteaccount [player]'
+    - "<white>/ra session info|remove|clearall|list|cleanup"
+    - "<white>/ra premium info|verify|reserve|unreserve|list"
+    - "<white>/ra conflicts <gray>- list ownership conflicts"
+    - "<white>/ra conflict info|resolve"
+    - "<white>/ra attempts|clearattempts|ipinfo|ipblock|ipunblock|audit|stats"
+    - "<white>/ra database status|backup|cleanup"
+    - "<white>/ra reload|version|debug|confirm|cancel"
+    - "<white>/ra setup|checksetup|setspawn|spawn|delspawn"
+    - "<white>/ra setloginspawn|setregisterspawn|setafterspawn"
+    - '<white>/ra setauthserver [server]|setdefaultserver [server]'
+  paper:
+    - "{prefix} <gray>Paper setup commands:"
+    - "<white>/riveauth setup|checksetup"
+    - "<white>/riveauth setspawn|spawn|delspawn"
+    - "<white>/riveauth setloginspawn|setregisterspawn|setafterspawn"
+    - "<white>/riveauth reload"
+
+admin:
+  info: "{prefix} <gray>{username} <white>{account_type} <gray>UUID {uuid} locked={reason}"
+  reloaded: "{prefix} <green>Configuration and messages reloaded."
+  version: "{prefix} <gray>RiveAuth {version}"
+  debug-on: "{prefix} <yellow>Debug logging enabled."
+  debug-off: "{prefix} <yellow>Debug logging disabled."
+  done: "{prefix} <green>Done."
+  not-found: "{prefix} <red>Account not found."
+  setup: "{prefix} <gray>Auth server={server} default={reason}"
+  setup-help:
+    - "{prefix} <gray>Setup checklist:"
+    - "<gray>1. Create Velocity servers matching network.auth-server and network.default-server."
+    - "<gray>2. Copy network.shared-secret to every Paper backend."
+    - "<gray>3. Enable Velocity modern forwarding and firewall backend ports."
+    - "<gray>4. On the auth Paper server run /riveauth setspawn and /riveauth setafterspawn."
+    - "<gray>5. Point cracked players at routing.cracked-hostname."
+  checksetup-ok: "{prefix} <green>Setup looks complete."
+  checksetup-problem: "{prefix} <red>Setup problem: {reason}"
+  accounts-header: "{prefix} <gray>Accounts page {page} of {remaining} ({attempts} total)"
+  account-line: "{prefix} <white>{username} <gray>{account_type} id={reason}"
+  search-line: "{prefix} <white>{username} <gray>{account_type}"
+  register-created: "{prefix} <green>Created a pending cracked account for {username}. They must finish /register themselves."
+  register-offline: "{prefix} <yellow>Created a pending account for {username}. They must join and run /register."
+  session-info: "{prefix} <gray>Session for {username}: IP {reason}, expires {time}"
+  session-none: "{prefix} <gray>{username} has no stored session."
+  session-line: "{prefix} <gray>account {reason} ip {uuid} expires {time}"
+  session-cleanup: "{prefix} <green>Removed {attempts} expired sessions."
+  premium-info: "{prefix} <gray>{username}: reserved={reason} account={account_type} uuid={uuid}"
+  premium-verify-online: "{prefix} <green>{username} is online with a verified premium UUID {uuid}."
+  premium-verify-mismatch: "{prefix} <red>{username} is online, but the verified UUID does not match the stored premium account."
+  premium-verify-offline-mode: "{prefix} <red>{username} is connected without Minecraft session authentication. Ask them to reconnect through the premium hostname."
+  premium-verify-reconnect: "{prefix} <yellow>{username} is offline. Premium ownership can only be verified when they join through the premium hostname and complete Mojang session authentication. A username lookup is not proof of ownership."
+  premium-list-line: "{prefix} <white>{username}"
+  premium-list-empty: "{prefix} <gray>No premium usernames are reserved."
+  conflict-line: "{prefix} <white>{username} <gray>id={reason} premium={uuid}"
+  conflict-none: "{prefix} <gray>No unresolved ownership conflicts."
+  conflict-info: "{prefix} <gray>{username}: resolved={reason} premium={uuid} cracked={account_type}"
+  conflict-missing: "{prefix} <red>No ownership conflict found for {username}."
+  conflict-rename-needed: '{prefix} <red>Usage: /ra conflict resolve [player] rename [newname]'
+  conflict-kept: "{prefix} <green>Kept the existing cracked account for {username}. The premium owner remains blocked until a later rename or release."
+  conflict-denied: "{prefix} <green>Recorded a deny decision for {username}. The premium connection stays blocked and the cracked account is unchanged."
+  conflict-reserved: "{prefix} <green>Reserved {username} for the verified premium UUID. Rename or release the cracked account before the premium owner can join."
+  conflict-released: "{prefix} <green>Released the cracked registration for {username}. Inventories and plugin data were not transferred."
+  conflict-renamed: "{prefix} <green>Renamed the cracked account to {reason} and reserved {username} for the verified premium owner."
+  conflict-blocked: "{prefix} <red>Rename or release the cracked account before reserving {username}."
+  attempts: "{prefix} <gray>Failed attempts for {username}: {attempts}"
+  ip-info: "{prefix} <gray>IP {reason} blocked={attempts}"
+  ip-account: "{prefix} <white>{username}"
+  audit-line: "{prefix} <gray>{reason}"
+  audit-empty: "{prefix} <gray>No audit records for {username}."
+  stats: "{prefix} <gray>accounts={attempts} premium={uuid} cracked={account_type} sessions={remaining} conflicts={time}"
+  database-ok: "{prefix} <green>Database connectivity is healthy."
+  database-down: "{prefix} <red>Database connectivity failed."
+  database-cleanup: "{prefix} <green>Removed {attempts} obsolete records."
+  backup-sqlite: "{prefix} <green>Backup written to {reason}"
+  backup-networked: "{prefix} <yellow>Use MySQL or MariaDB backup tooling for networked databases."
+  server-set: "{prefix} <green>Set {reason} to {server}."
+  spawn-forwarded: "{prefix} <gray>Forwarded the spawn command to the current backend."
+  spawn-set: "{prefix} <green>Updated spawn {reason}."
+  spawn-missing: "{prefix} <red>Auth spawn is missing or its world is unavailable."
+  spawn-present: "{prefix} <green>Auth spawn is set."
+  paper-unknown: "{prefix} <red>Unknown Paper subcommand."
+
+titles:
+  login-title: "<#6366F1>Login"
+  login-subtitle: "<color:#22D3EE>/login [password]"
+  register-title: "<#6366F1>Register"
+  register-subtitle: "<color:#22D3EE>/register [password] [confirm]"
+  success-title: "<#22D3EE>Authenticated"
+  success-subtitle: "<color:#6366F1>Welcome, {player}"
+  premium-title: "<#6366F1>Premium account"
+  premium-subtitle: "<color:#22D3EE>Sending you to the lobby"

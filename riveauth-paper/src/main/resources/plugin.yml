@@ -1,0 +1,56 @@
+name: RiveAuth
+version: 1.0.0
+main: me.ritanium.riveauth.paper.RiveAuthPaperPlugin
+description: Backend authentication restrictions and spawn handling for RiveAuth
+author: R1tanium
+website: https://github.com/Ritanium/RiveAuth
+api-version: '26.4.1'
+folia-supported: false
+load: POSTWORLD
+commands:
+  riveauth:
+    description: RiveAuth administration
+    aliases: [ra, rauth]
+    usage: /riveauth <subcommand>
+  login:
+    description: Authenticate
+    aliases: [l]
+  register:
+    description: Register an account
+    aliases: [reg]
+  changepassword:
+    description: Change password
+    aliases: [changepass]
+  logout:
+    description: Log out
+  session:
+    description: Show remaining session time
+  authhelp:
+    description: Authentication help
+permissions:
+  riveauth.admin:
+    default: op
+    children:
+      riveauth.admin.*: true
+  riveauth.admin.*:
+    default: op
+    children:
+      riveauth.admin.info: true
+      riveauth.admin.register: true
+      riveauth.admin.unregister: true
+      riveauth.admin.password.reset: true
+      riveauth.admin.password.set: true
+      riveauth.admin.session: true
+      riveauth.admin.premium: true
+      riveauth.admin.conflict: true
+      riveauth.admin.spawn: true
+      riveauth.admin.database: true
+      riveauth.admin.reload: true
+      riveauth.admin.audit: true
+      riveauth.admin.debug: true
+  riveauth.admin.spawn:
+    default: op
+  riveauth.admin.reload:
+    default: op
+  riveauth.bypass.registrationlimit:
+    default: false

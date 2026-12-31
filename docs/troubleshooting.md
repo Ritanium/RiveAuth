@@ -1,0 +1,42 @@
+# Troubleshooting
+
+## Players are kicked for a database error
+
+Run `/ra database status` on Velocity. If SQLite cannot be written or MySQL/MariaDB is unreachable, RiveAuth denies logins. Check file permissions, credentials and that the database host is reachable from the proxy.
+
+## Paper never unlocks players
+
+- Confirm both sides use the same `network.shared-secret`.
+- Confirm Velocity modern forwarding is enabled and the forwarding secrets match.
+- Confirm the Paper server is reached through Velocity, not directly.
+- Look for `Rejected unauthenticated plugin message` in the Paper log. That usually means a secret mismatch, clock skew over 30 seconds, or a replayed message.
+
+## Cracked players cannot join the main address
+
+That is expected. The default hostname forces premium authentication. Give cracked players the cracked hostname and set `routing.cracked-hostname` to that DNS name.
+
+## Premium players are kicked with an ownership conflict
+
+A cracked account already registered that name. Resolve it with `/ra conflict resolve`. Do not delete data until staff have chosen keep, rename, release, reserve or deny.
+
+## `/login` does nothing
+
+The command is handled by Velocity. Make sure `RiveAuth-Velocity.jar` is loaded and the player is connected through the proxy. If another plugin cancels commands, RiveAuth may never see `/login`.
+
+## `/ra setpassword` is refused
+
+Direct password setting is disabled by default because command logs can capture the password. Use `/ra resetpassword` and have the player run `/register`.
+
+## Reload did not change database settings
+
+Database, hashing cost and the shared secret require a restart.
+
+## Setup check fails
+
+- The Velocity server names must match `network.auth-server` and `network.default-server`.
+- Paper auth spawn needs a loaded world.
+- The shared secret must be at least 16 characters on both sides.
+
+## Sessions do not restore
+
+Sessions restore only for cracked accounts, only from the same IP when `sessions.require-same-ip` is true, and only before `sessions.duration` expires. Reconnecting does not refresh the timer unless `sessions.refresh-on-reconnect` is true.

@@ -1,0 +1,52 @@
+# Configuration reference
+
+Generated files:
+
+- Velocity and Paper: `config.yml`
+- Velocity and Paper: `messages.yml`
+
+Paper only needs the shared secret, restriction, spawn and message settings. Database credentials belong on Velocity.
+
+## Restart required
+
+`/ra reload` does not apply:
+
+- `database.type`, host, port, name, credentials, pool size
+- `network.shared-secret`
+- Argon2 memory, iterations and parallelism
+
+Reload does apply messages, timeouts, session flags that are read live, and restriction toggles.
+
+## Sections
+
+- `general`: server name, Discord invite, debug
+- `database`: engine, pool and retention
+- `premium`: enable, auto-login, username protection, timeout
+- `cracked`: enable, unclaimed premium names, registration limit
+- `conflicts`: kick and notify behaviour
+- `routing`: premium and cracked hostnames
+- `sessions`: duration, IP binding, refresh, persistence
+- `passwords`: length, common-password checks, Argon2id cost
+- `authentication`: timeout, reminders, attempts, cooldown
+- `restrictions`: movement, chat, commands, inventory, effects
+- `titles` and `sounds`
+- `spawn`: auth, login, register and after locations
+- `network`: auth server, default server, return behaviour, shared secret
+- `audit` and `security`
+
+## Defaults
+
+- Session duration: 28800 seconds
+- Authentication timeout: 60 seconds
+- Password length: 8 to 64
+- Hashing: Argon2id
+- Cracked hostname: `cracked.localhost`
+- `premium.allow-offline-fallback`: false
+
+Even if offline fallback is enabled, a failed premium login is not converted into cracked authentication.
+
+## Messages
+
+All player-facing and admin command responses are MiniMessage strings in `messages.yml`. Placeholders include `{player}`, `{username}`, `{uuid}`, `{server}`, `{time}`, `{remaining}`, `{attempts}`, `{discord}`, `{account_type}`, `{version}`, `{reason}` and `{prefix}`. User-controlled values are escaped before MiniMessage parsing.
+
+Command syntax such as `/login <password>` is written as literal text in the default messages.
