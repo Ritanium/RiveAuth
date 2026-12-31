@@ -1,5 +1,9 @@
 package me.ritanium.riveauth.velocity;
 
+import com.velocitypowered.api.command.CommandSource;
+import com.velocitypowered.api.proxy.Player;
+import me.ritanium.riveauth.command.AdminAccess;
+
 public final class Permissions {
     public static final String ADMIN = "riveauth.admin";
     public static final String ADMIN_ALL = "riveauth.admin.*";
@@ -21,7 +25,15 @@ public final class Permissions {
     private Permissions() {
     }
 
-    public static boolean has(com.velocitypowered.api.command.CommandSource source, String node) {
-        return source.hasPermission(ADMIN) || source.hasPermission(ADMIN_ALL) || source.hasPermission(node);
+    public static boolean has(CommandSource source, String node) {
+        return AdminAccess.canUse(isOperator(source), source::hasPermission, node);
+    }
+
+    public static boolean canUseAdmin(CommandSource source) {
+        return AdminAccess.canUseAdmin(isOperator(source), source::hasPermission);
+    }
+
+    public static boolean isOperator(CommandSource source) {
+        return !(source instanceof Player) || source.hasPermission("*");
     }
 }

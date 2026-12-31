@@ -22,7 +22,7 @@ Velocity is the authentication authority. Paper never needs database credentials
 
 1. Install Java 25 and confirm `java -version`.
 2. Put `RiveAuth-Velocity.jar` in the Velocity plugins folder and start the proxy once.
-3. RiveAuth writes `plugins/riveauth/config.yml`, `messages.yml` and, for SQLite, `riveauth.db`.
+3. RiveAuth writes `plugins/riveauth/config.yml`, `messages.yml` and, for SQLite, `riveauth.db`. Existing `messages.yml` files receive new defaults for keys that were never customised.
 4. Copy `network.shared-secret` from the Velocity config into each Paper `plugins/RiveAuth/config.yml`. The values must match exactly.
 5. In `velocity.toml`, register backend names that match `network.auth-server` and `network.default-server`. Defaults are `auth` and `lobby`.
 6. On every Paper server set `online-mode=false` in `server.properties`.

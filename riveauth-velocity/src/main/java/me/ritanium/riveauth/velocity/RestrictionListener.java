@@ -3,13 +3,14 @@ package me.ritanium.riveauth.velocity;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.command.CommandExecuteEvent;
 import com.velocitypowered.api.proxy.Player;
+import me.ritanium.riveauth.command.AdminAccess;
 
 import java.util.Locale;
 import java.util.Set;
 
 public final class RestrictionListener {
     private static final Set<String> AUTH_COMMANDS = Set.of(
-            "login", "l", "register", "reg", "authhelp", "changepassword", "changepass", "logout", "session"
+            "login", "l", "register", "reg", "changepassword", "changepass", "logout", "session"
     );
 
     private final RiveAuthVelocityPlugin plugin;
@@ -23,10 +24,6 @@ public final class RestrictionListener {
         if (!(event.getCommandSource() instanceof Player player)) {
             return;
         }
-        PendingAuth pending = plugin.pending(player.getUniqueId());
-        if (pending == null || pending.authenticated()) {
-            return;
-        }
         String command = event.getCommand().trim();
         if (command.startsWith("/")) {
             command = command.substring(1);
@@ -35,6 +32,16 @@ public final class RestrictionListener {
         int colon = label.indexOf(':');
         if (colon >= 0) {
             label = label.substring(colon + 1);
+        }
+        if (AdminAccess.isAdminCommand(label)) {
+            if (!Permissions.canUseAdmin(player)) {
+                event.setResult(CommandExecuteEvent.CommandResult.forwardToServer());
+            }
+            return;
+        }
+        PendingAuth pending = plugin.pending(player.getUniqueId());
+        if (pending == null || pending.authenticated()) {
+            return;
         }
         if (AUTH_COMMANDS.contains(label) || plugin.runtime().configs().config().allowedCommands().contains(label)) {
             return;

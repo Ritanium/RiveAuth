@@ -45,8 +45,6 @@ public final class PlayerAuthCommands implements SimpleCommand {
             case "changepassword", "changepass" -> changePassword(player, pending, args);
             case "logout" -> logout(player, pending);
             case "session" -> session(player);
-            case "authhelp" -> player.sendMessage(plugin.runtime().configs().messages().kick(
-                    "help.player", MessageSupport.placeholders(plugin, player.getUsername(), null, null)));
             default -> {
             }
         }

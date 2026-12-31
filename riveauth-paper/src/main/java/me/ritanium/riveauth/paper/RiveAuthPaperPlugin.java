@@ -60,7 +60,8 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new RestrictionListener(this), this);
         PaperCommands commands = new PaperCommands(this);
-        for (String name : new String[]{"riveauth", "login", "register", "changepassword", "logout", "session", "authhelp"}) {
+        getServer().getPluginManager().registerEvents(commands, this);
+        for (String name : new String[]{"riveauth", "login", "register", "changepassword", "logout", "session"}) {
             if (getCommand(name) != null) {
                 getCommand(name).setExecutor(commands);
                 getCommand(name).setTabCompleter(commands);

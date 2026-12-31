@@ -47,6 +47,8 @@ Even if offline fallback is enabled, a failed premium login is not converted int
 
 ## Messages
 
-All player-facing and admin command responses are MiniMessage strings in `messages.yml`. Placeholders include `{player}`, `{username}`, `{uuid}`, `{server}`, `{time}`, `{remaining}`, `{attempts}`, `{discord}`, `{account_type}`, `{version}`, `{reason}` and `{prefix}`. User-controlled values are escaped before MiniMessage parsing.
+All player-facing and admin command responses are MiniMessage strings in `messages.yml`. Defaults use HEX colours and gradients. Placeholders include `{player}`, `{username}`, `{uuid}`, `{server}`, `{time}`, `{remaining}`, `{attempts}`, `{discord}`, `{account_type}`, `{version}`, `{reason}`, `{prefix}`, `{page}`, `{pages}`, `{total}`, `{locked}`, `{ip}`, `{blocked}`, `{accounts}`, `{premium}`, `{cracked}`, `{sessions}`, `{conflicts}`, `{actor}`, `{action}` and `{details}`. User-controlled values are escaped before MiniMessage parsing.
 
 Command syntax such as `/login <password>` is written as literal text in the default messages.
+
+On startup and `/ra reload`, RiveAuth adds missing message keys. If a value still matches the previous shipped default, it is replaced with the new default. Custom edits are kept. Obsolete keys such as the old player help text are removed only when they still match the previous default.

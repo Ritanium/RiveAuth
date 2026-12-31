@@ -6,7 +6,11 @@ import me.ritanium.riveauth.security.NetworkCrypto;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public final class ConfigService {
     private final Path dataDirectory;
@@ -78,22 +82,61 @@ public final class ConfigService {
         this.config = new RiveConfig(configMap);
     }
 
-    @SuppressWarnings("unchecked")
     private void mergeMissingMessages(Path messagesPath) throws IOException {
         Map<String, Object> defaults = YamlFiles.loadResource("/messages.yml");
+        Map<String, Object> previous = loadPreviousMessages();
         Map<String, Object> current = YamlFiles.load(messagesPath);
-        if (merge(defaults, current)) {
+        boolean changed = migrate(previous, defaults, current);
+        changed |= merge(defaults, current);
+        changed |= removeObsoleteDefaults(previous, defaults, current);
+        if (changed) {
             YamlFiles.save(messagesPath, current);
+            logger.info("Updated messages.yml with new defaults while keeping custom edits.");
+        }
+    }
+
+    private static Map<String, Object> loadPreviousMessages() {
+        try {
+            return YamlFiles.loadResource("/messages-v1.yml");
+        } catch (IOException ex) {
+            return Map.of();
         }
     }
 
     @SuppressWarnings("unchecked")
-    private static boolean merge(Map<String, Object> defaults, Map<String, Object> current) {
+    static boolean migrate(Map<String, Object> previous, Map<String, Object> defaults, Map<String, Object> current) {
+        boolean changed = false;
+        for (Map.Entry<String, Object> entry : defaults.entrySet()) {
+            Object next = entry.getValue();
+            Object existing = current.get(entry.getKey());
+            Object old = previous.get(entry.getKey());
+            if (next instanceof Map<?, ?> defaultSection) {
+                Map<String, Object> currentSection = existing instanceof Map<?, ?>
+                        ? YamlFiles.asMap(existing)
+                        : new java.util.LinkedHashMap<>();
+                Map<String, Object> previousSection = old instanceof Map<?, ?> ? YamlFiles.asMap(old) : Map.of();
+                if (migrate(previousSection, YamlFiles.asMap(defaultSection), currentSection)) {
+                    current.put(entry.getKey(), currentSection);
+                    changed = true;
+                } else if (!(existing instanceof Map<?, ?>)) {
+                    current.put(entry.getKey(), currentSection);
+                    changed = true;
+                }
+            } else if (existing != null && same(existing, old) && !same(existing, next)) {
+                current.put(entry.getKey(), copy(next));
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    @SuppressWarnings("unchecked")
+    static boolean merge(Map<String, Object> defaults, Map<String, Object> current) {
         boolean changed = false;
         for (Map.Entry<String, Object> entry : defaults.entrySet()) {
             Object existing = current.get(entry.getKey());
             if (existing == null) {
-                current.put(entry.getKey(), entry.getValue());
+                current.put(entry.getKey(), copy(entry.getValue()));
                 changed = true;
             } else if (entry.getValue() instanceof Map<?, ?> defaultSection && existing instanceof Map<?, ?>) {
                 Map<String, Object> currentSection = YamlFiles.asMap(existing);
@@ -104,6 +147,90 @@ public final class ConfigService {
             }
         }
         return changed;
+    }
+
+    static boolean removeObsoleteDefaults(Map<String, Object> previous, Map<String, Object> defaults, Map<String, Object> current) {
+        boolean changed = false;
+        Iterator<Map.Entry<String, Object>> iterator = current.entrySet().iterator();
+        List<String> remove = new ArrayList<>();
+        while (iterator.hasNext()) {
+            Map.Entry<String, Object> entry = iterator.next();
+            if (defaults.containsKey(entry.getKey())) {
+                Object currentValue = entry.getValue();
+                Object defaultValue = defaults.get(entry.getKey());
+                Object previousValue = previous.get(entry.getKey());
+                if (currentValue instanceof Map<?, ?> && defaultValue instanceof Map<?, ?>) {
+                    Map<String, Object> currentSection = YamlFiles.asMap(currentValue);
+                    Map<String, Object> previousSection = previousValue instanceof Map<?, ?>
+                            ? YamlFiles.asMap(previousValue)
+                            : Map.of();
+                    if (removeObsoleteDefaults(previousSection, YamlFiles.asMap(defaultValue), currentSection)) {
+                        current.put(entry.getKey(), currentSection);
+                        changed = true;
+                    }
+                }
+                continue;
+            }
+            if (previous.containsKey(entry.getKey()) && same(entry.getValue(), previous.get(entry.getKey()))) {
+                remove.add(entry.getKey());
+            }
+        }
+        for (String key : remove) {
+            current.remove(key);
+            changed = true;
+        }
+        return changed;
+    }
+
+    static boolean same(Object left, Object right) {
+        if (left == right) {
+            return true;
+        }
+        if (left == null || right == null) {
+            return false;
+        }
+        if (left instanceof Map<?, ?> leftMap && right instanceof Map<?, ?> rightMap) {
+            Map<String, Object> a = YamlFiles.asMap(leftMap);
+            Map<String, Object> b = YamlFiles.asMap(rightMap);
+            if (a.size() != b.size()) {
+                return false;
+            }
+            for (Map.Entry<String, Object> entry : a.entrySet()) {
+                if (!same(entry.getValue(), b.get(entry.getKey()))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (left instanceof List<?> leftList && right instanceof List<?> rightList) {
+            if (leftList.size() != rightList.size()) {
+                return false;
+            }
+            for (int i = 0; i < leftList.size(); i++) {
+                if (!same(leftList.get(i), rightList.get(i))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return Objects.equals(String.valueOf(left), String.valueOf(right));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object copy(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> copy = new java.util.LinkedHashMap<>();
+            map.forEach((k, v) -> copy.put(String.valueOf(k), copy(v)));
+            return copy;
+        }
+        if (value instanceof List<?> list) {
+            List<Object> copy = new ArrayList<>();
+            for (Object item : list) {
+                copy.add(copy(item));
+            }
+            return copy;
+        }
+        return value;
     }
 
     private void ensureSecret(Path configPath, Map<String, Object> configMap) throws IOException {

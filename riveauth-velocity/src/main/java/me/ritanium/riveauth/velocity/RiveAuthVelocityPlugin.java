@@ -82,7 +82,7 @@ public final class RiveAuthVelocityPlugin {
 
     private void registerCommands() {
         CommandManager commands = proxy.getCommandManager();
-        for (String name : new String[]{"login", "l", "register", "reg", "changepassword", "changepass", "logout", "session", "authhelp"}) {
+        for (String name : new String[]{"login", "l", "register", "reg", "changepassword", "changepass", "logout", "session"}) {
             CommandMeta meta = commands.metaBuilder(name).plugin(this).build();
             commands.register(meta, new PlayerAuthCommands(this, name));
         }

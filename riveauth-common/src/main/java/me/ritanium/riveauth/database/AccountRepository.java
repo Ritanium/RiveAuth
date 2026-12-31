@@ -506,16 +506,26 @@ public final class AccountRepository {
     }
 
     public List<String> auditFor(String target, int limit) {
+        return auditEntries(target, limit).stream()
+                .map(entry -> entry.createdAt() + " " + entry.actor() + " " + entry.action() + " " + entry.details())
+                .toList();
+    }
+
+    public List<AuditEntry> auditEntries(String target, int limit) {
         return database.transaction(connection -> {
-            List<String> rows = new ArrayList<>();
+            List<AuditEntry> rows = new ArrayList<>();
             try (PreparedStatement ps = connection.prepareStatement(
                     "SELECT created_at, actor, action, details FROM riveauth_audit_logs WHERE target = ? ORDER BY created_at DESC LIMIT ?")) {
                 ps.setString(1, Usernames.normalize(target));
                 ps.setInt(2, limit);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
-                        rows.add(Instant.ofEpochMilli(rs.getLong(1)) + " " + rs.getString(2) + " "
-                                + rs.getString(3) + " " + Optional.ofNullable(rs.getString(4)).orElse(""));
+                        rows.add(new AuditEntry(
+                                Instant.ofEpochMilli(rs.getLong(1)),
+                                rs.getString(2),
+                                rs.getString(3),
+                                Optional.ofNullable(rs.getString(4)).orElse("")
+                        ));
                     }
                 }
             }

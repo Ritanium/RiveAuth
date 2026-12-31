@@ -2,6 +2,9 @@
 
 ## 1.0.0 - 2026-12-31
 
+- Hide `/riveauth` and its aliases from players who are not operators and lack an admin permission.
+- Remove `/authhelp`.
+- Improve MiniMessage command output and migrate unchanged `messages.yml` defaults without wiping custom edits.
 - Initial release of RiveAuth for Minecraft 26.4.1, Paper and Velocity.
 - Premium session authentication with permanent username reservation.
 - Cracked registration, login, password changes and IP sessions.

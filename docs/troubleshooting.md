@@ -37,6 +37,14 @@ Database, hashing cost and the shared secret require a restart.
 - Paper auth spawn needs a loaded world.
 - The shared secret must be at least 16 characters on both sides.
 
+## `/riveauth` is missing or looks unknown
+
+That is expected for players who are not operators and do not have a `riveauth.admin` permission. Grant the needed node, or use an operator account. The command stays available to console.
+
+## Messages did not change after update
+
+Restart the server or run `/ra reload`. Unchanged default values in `messages.yml` are updated automatically. Custom message edits are left in place.
+
 ## Sessions do not restore
 
 Sessions restore only for cracked accounts, only from the same IP when `sessions.require-same-ip` is true, and only before `sessions.duration` expires. Reconnecting does not refresh the timer unless `sessions.refresh-on-reconnect` is true.

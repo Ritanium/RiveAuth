@@ -241,7 +241,7 @@ public final class RiveConfig {
 
     public List<String> allowedCommands() {
         return strings("restrictions.allowed-commands", List.of(
-                "login", "l", "register", "reg", "authhelp"
+                "login", "l", "register", "reg"
         ));
     }
 

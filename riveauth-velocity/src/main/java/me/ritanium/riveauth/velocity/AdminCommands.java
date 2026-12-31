@@ -7,16 +7,22 @@ import me.ritanium.riveauth.RiveAuthVersion;
 import me.ritanium.riveauth.api.AccountType;
 import me.ritanium.riveauth.auth.AuthService;
 import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.database.AuditEntry;
 import me.ritanium.riveauth.database.ConflictRecord;
 import me.ritanium.riveauth.database.SessionRecord;
 import me.ritanium.riveauth.security.PasswordHasher;
 import me.ritanium.riveauth.security.PasswordPolicy;
 import me.ritanium.riveauth.util.IpAddresses;
 import me.ritanium.riveauth.util.Usernames;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,6 +32,17 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class AdminCommands implements SimpleCommand {
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'")
+            .withZone(ZoneOffset.UTC);
+    private static final List<String> SUBCOMMANDS = List.of(
+            "help", "info", "accounts", "search", "register", "unregister", "resetpassword",
+            "setpassword", "forcechangepassword", "forcelogout", "lock", "unlock", "rename", "deleteaccount",
+            "session", "premium", "conflicts", "conflict", "attempts", "clearattempts", "ipinfo", "ipblock",
+            "ipunblock", "audit", "stats", "database", "reload", "version", "debug", "confirm", "cancel",
+            "setup", "checksetup", "setspawn", "spawn", "delspawn", "setloginspawn", "setregisterspawn",
+            "setafterspawn", "setauthserver", "setdefaultserver"
+    );
+
     private final RiveAuthVelocityPlugin plugin;
     private final Map<String, PendingAction> pending = new ConcurrentHashMap<>();
 
@@ -36,10 +53,16 @@ public final class AdminCommands implements SimpleCommand {
     @Override
     public void execute(Invocation invocation) {
         CommandSource source = invocation.source();
-        plugin.runAsync(() -> handle(source, invocation.arguments()));
+        String alias = invocation.alias();
+        String[] args = invocation.arguments();
+        plugin.runAsync(() -> handle(source, alias, args));
     }
 
-    private void handle(CommandSource source, String[] args) {
+    private void handle(CommandSource source, String alias, String[] args) {
+        if (!Permissions.canUseAdmin(source)) {
+            unknown(source, alias, args);
+            return;
+        }
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
             source.sendMessage(plugin.runtime().configs().messages().kick("help.admin", values(source)));
             return;
@@ -83,7 +106,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void info(CommandSource source, String[] args) {
-        if (!require(source, Permissions.INFO) || args.length < 2) {
+        if (!require(source, Permissions.INFO)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra info <player>");
             return;
         }
@@ -97,6 +123,7 @@ public final class AdminCommands implements SimpleCommand {
                 "username", record.username(),
                 "account_type", record.type().name(),
                 "uuid", record.premiumUuid() == null ? record.offlineUuid().toString() : record.premiumUuid().toString(),
+                "locked", String.valueOf(record.locked()),
                 "reason", String.valueOf(record.locked())
         ));
     }
@@ -110,6 +137,8 @@ public final class AdminCommands implements SimpleCommand {
         int pages = Math.max(1, (int) Math.ceil(total / 10.0));
         send(source, "admin.accounts-header", Map.of(
                 "page", String.valueOf(page),
+                "pages", String.valueOf(pages),
+                "total", String.valueOf(total),
                 "remaining", String.valueOf(pages),
                 "attempts", String.valueOf(total)
         ));
@@ -117,23 +146,35 @@ public final class AdminCommands implements SimpleCommand {
             send(source, "admin.account-line", Map.of(
                     "username", record.username(),
                     "account_type", record.type().name(),
+                    "id", String.valueOf(record.id()),
                     "reason", String.valueOf(record.id())
             ));
         }
     }
 
     private void search(CommandSource source, String[] args) {
-        if (!require(source, Permissions.INFO) || args.length < 2) {
+        if (!require(source, Permissions.INFO)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra search <username>");
             return;
         }
-        for (AccountRecord record : plugin.runtime().repository().search(args[1])) {
+        List<AccountRecord> matches = plugin.runtime().repository().search(args[1]);
+        if (matches.isEmpty()) {
+            send(source, "admin.search-empty");
+            return;
+        }
+        for (AccountRecord record : matches) {
             send(source, "admin.search-line", Map.of("username", record.username(), "account_type", record.type().name()));
         }
     }
 
     private void adminRegister(CommandSource source, String[] args) {
-        if (!require(source, Permissions.REGISTER) || args.length < 2) {
+        if (!require(source, Permissions.REGISTER)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra register <player>");
             return;
         }
@@ -150,7 +191,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void resetPassword(CommandSource source, String[] args) {
-        if (!require(source, Permissions.PASSWORD_RESET) || args.length < 2) {
+        if (!require(source, Permissions.PASSWORD_RESET)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra resetpassword <player>");
             return;
         }
@@ -174,7 +218,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void setPassword(CommandSource source, String[] args) {
-        if (!require(source, Permissions.PASSWORD_SET) || args.length < 3) {
+        if (!require(source, Permissions.PASSWORD_SET)) {
+            return;
+        }
+        if (args.length < 3) {
             usage(source, "/ra setpassword <player> <password>");
             return;
         }
@@ -207,7 +254,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void forceChange(CommandSource source, String[] args) {
-        if (!require(source, Permissions.PASSWORD_RESET) || args.length < 2) {
+        if (!require(source, Permissions.PASSWORD_RESET)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra forcechangepassword <player>");
             return;
         }
@@ -222,7 +272,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void forceLogout(CommandSource source, String[] args) {
-        if (!require(source, Permissions.SESSION) || args.length < 2) {
+        if (!require(source, Permissions.SESSION)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra forcelogout <player>");
             return;
         }
@@ -240,7 +293,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void lock(CommandSource source, String[] args, boolean locked) {
-        if (!require(source, Permissions.ADMIN) || args.length < 2) {
+        if (!require(source, Permissions.ADMIN)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, locked ? "/ra lock <player>" : "/ra unlock <player>");
             return;
         }
@@ -260,7 +316,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void rename(CommandSource source, String[] args) {
-        if (!require(source, Permissions.ADMIN) || args.length < 3) {
+        if (!require(source, Permissions.ADMIN)) {
+            return;
+        }
+        if (args.length < 3) {
             usage(source, "/ra rename <player> <newname>");
             return;
         }
@@ -275,7 +334,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void session(CommandSource source, String[] args) {
-        if (!require(source, Permissions.SESSION) || args.length < 2) {
+        if (!require(source, Permissions.SESSION)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra session <info|remove|clearall|list|cleanup>");
             return;
         }
@@ -297,8 +359,9 @@ public final class AdminCommands implements SimpleCommand {
                 }
                 send(source, "admin.session-info", Map.of(
                         "username", args[2],
+                        "ip", session.get().ip(),
                         "reason", session.get().ip(),
-                        "time", session.get().expiresAt().toString()
+                        "time", TIME.format(session.get().expiresAt())
                 ));
             }
             case "remove" -> {
@@ -312,11 +375,19 @@ public final class AdminCommands implements SimpleCommand {
             }
             case "clearall" -> confirm(source, "session-clearall", args);
             case "list" -> {
-                for (SessionRecord session : plugin.runtime().repository().listSessions()) {
+                List<SessionRecord> sessions = plugin.runtime().repository().listSessions();
+                if (sessions.isEmpty()) {
+                    send(source, "admin.session-empty");
+                    return;
+                }
+                send(source, "admin.session-header");
+                for (SessionRecord session : sessions) {
                     send(source, "admin.session-line", Map.of(
+                            "id", String.valueOf(session.accountId()),
                             "reason", String.valueOf(session.accountId()),
+                            "ip", session.ip(),
                             "uuid", session.ip(),
-                            "time", session.expiresAt().toString()
+                            "time", TIME.format(session.expiresAt())
                     ));
                 }
             }
@@ -327,7 +398,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void premium(CommandSource source, String[] args) {
-        if (!require(source, Permissions.PREMIUM) || args.length < 2) {
+        if (!require(source, Permissions.PREMIUM)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra premium <info|verify|reserve|unreserve|list>");
             return;
         }
@@ -341,6 +415,7 @@ public final class AdminCommands implements SimpleCommand {
                 Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(args[2]);
                 send(source, "admin.premium-info", Map.of(
                         "username", args[2],
+                        "reserved", String.valueOf(reserved),
                         "reason", String.valueOf(reserved),
                         "account_type", account.map(AccountRecord::type).map(Enum::name).orElse("none"),
                         "uuid", account.flatMap(value -> Optional.ofNullable(value.premiumUuid())).map(Object::toString).orElse("-")
@@ -363,6 +438,7 @@ public final class AdminCommands implements SimpleCommand {
                     send(source, "admin.premium-list-empty");
                     return;
                 }
+                send(source, "admin.premium-list-header");
                 names.forEach(name -> send(source, "admin.premium-list-line", Map.of("username", name)));
             }
             default -> usage(source, "/ra premium <info|verify|reserve|unreserve|list>");
@@ -405,9 +481,11 @@ public final class AdminCommands implements SimpleCommand {
             send(source, "admin.conflict-none");
             return;
         }
+        send(source, "admin.conflict-header");
         for (ConflictRecord conflict : conflicts) {
             send(source, "admin.conflict-line", Map.of(
                     "username", conflict.usernameNormalized(),
+                    "id", String.valueOf(conflict.id()),
                     "reason", String.valueOf(conflict.id()),
                     "uuid", conflict.premiumUuid().toString()
             ));
@@ -415,7 +493,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void conflict(CommandSource source, String[] args) {
-        if (!require(source, Permissions.CONFLICT) || args.length < 2) {
+        if (!require(source, Permissions.CONFLICT)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra conflict <info|resolve> <player> [action]");
             return;
         }
@@ -427,6 +508,7 @@ public final class AdminCommands implements SimpleCommand {
             }
             send(source, "admin.conflict-info", Map.of(
                     "username", conflict.get().usernameNormalized(),
+                    "resolved", String.valueOf(conflict.get().resolved()),
                     "reason", String.valueOf(conflict.get().resolved()),
                     "uuid", conflict.get().premiumUuid().toString(),
                     "account_type", conflict.get().crackedAccountId() == null ? "none" : String.valueOf(conflict.get().crackedAccountId())
@@ -446,7 +528,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void attempts(CommandSource source, String[] args) {
-        if (!require(source, Permissions.AUDIT) || args.length < 2) {
+        if (!require(source, Permissions.AUDIT)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra attempts <player>");
             return;
         }
@@ -458,7 +543,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void clearAttempts(CommandSource source, String[] args) {
-        if (!require(source, Permissions.AUDIT) || args.length < 2) {
+        if (!require(source, Permissions.AUDIT)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra clearattempts <player>");
             return;
         }
@@ -467,20 +555,33 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void ipInfo(CommandSource source, String[] args) {
-        if (!require(source, Permissions.AUDIT) || args.length < 2 || !IpAddresses.isValid(args[1])) {
+        if (!require(source, Permissions.AUDIT)) {
+            return;
+        }
+        if (args.length < 2 || !IpAddresses.isValid(args[1])) {
             send(source, "error.invalid-ip");
             return;
         }
+        boolean blocked = plugin.runtime().repository().isIpBlocked(args[1]);
         send(source, "admin.ip-info", Map.of(
+                "ip", args[1],
                 "reason", args[1],
-                "attempts", String.valueOf(plugin.runtime().repository().isIpBlocked(args[1]))
+                "blocked", String.valueOf(blocked),
+                "attempts", String.valueOf(blocked)
         ));
-        plugin.runtime().repository().accountsByIp(args[1])
-                .forEach(account -> send(source, "admin.ip-account", Map.of("username", account.username())));
+        List<AccountRecord> accounts = plugin.runtime().repository().accountsByIp(args[1]);
+        if (accounts.isEmpty()) {
+            send(source, "admin.ip-empty");
+            return;
+        }
+        accounts.forEach(account -> send(source, "admin.ip-account", Map.of("username", account.username())));
     }
 
     private void ipBlock(CommandSource source, String[] args, boolean block) {
-        if (!require(source, Permissions.ADMIN) || args.length < 2 || !IpAddresses.isValid(args[1])) {
+        if (!require(source, Permissions.ADMIN)) {
+            return;
+        }
+        if (args.length < 2 || !IpAddresses.isValid(args[1])) {
             usage(source, block ? "/ra ipblock <ip>" : "/ra ipunblock <ip>");
             return;
         }
@@ -494,16 +595,29 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void audit(CommandSource source, String[] args) {
-        if (!require(source, Permissions.AUDIT) || args.length < 2) {
+        if (!require(source, Permissions.AUDIT)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra audit <player>");
             return;
         }
-        List<String> rows = plugin.runtime().repository().auditFor(args[1], 15);
+        List<AuditEntry> rows = plugin.runtime().repository().auditEntries(args[1], 15);
         if (rows.isEmpty()) {
             send(source, "admin.audit-empty", Map.of("username", args[1]));
             return;
         }
-        rows.forEach(line -> send(source, "admin.audit-line", Map.of("reason", line)));
+        send(source, "admin.audit-header", Map.of("username", args[1]));
+        for (AuditEntry entry : rows) {
+            String details = entry.details() == null || entry.details().isBlank() ? "-" : entry.details();
+            send(source, "admin.audit-line", Map.of(
+                    "time", TIME.format(entry.createdAt()),
+                    "actor", entry.actor(),
+                    "action", entry.action(),
+                    "details", details,
+                    "reason", TIME.format(entry.createdAt()) + " " + entry.actor() + " " + entry.action() + " " + details
+            ));
+        }
     }
 
     private void stats(CommandSource source) {
@@ -511,6 +625,11 @@ public final class AdminCommands implements SimpleCommand {
             return;
         }
         send(source, "admin.stats", Map.of(
+                "accounts", String.valueOf(plugin.runtime().repository().countAccounts()),
+                "premium", String.valueOf(plugin.runtime().repository().countByType(AccountType.PREMIUM)),
+                "cracked", String.valueOf(plugin.runtime().repository().countByType(AccountType.CRACKED)),
+                "sessions", String.valueOf(plugin.runtime().repository().countSessions()),
+                "conflicts", String.valueOf(plugin.runtime().repository().countConflicts()),
                 "attempts", String.valueOf(plugin.runtime().repository().countAccounts()),
                 "uuid", String.valueOf(plugin.runtime().repository().countByType(AccountType.PREMIUM)),
                 "account_type", String.valueOf(plugin.runtime().repository().countByType(AccountType.CRACKED)),
@@ -520,7 +639,10 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void database(CommandSource source, String[] args) {
-        if (!require(source, Permissions.DATABASE) || args.length < 2) {
+        if (!require(source, Permissions.DATABASE)) {
+            return;
+        }
+        if (args.length < 2) {
             usage(source, "/ra database <status|backup|cleanup>");
             return;
         }
@@ -631,11 +753,34 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void confirm(CommandSource source, String action, String[] args) {
+        String permission = switch (action) {
+            case "unregister", "deleteaccount" -> Permissions.UNREGISTER;
+            case "session-clearall" -> Permissions.SESSION;
+            case "unreserve" -> Permissions.PREMIUM;
+            case "conflict-resolve" -> Permissions.CONFLICT;
+            default -> Permissions.ADMIN;
+        };
+        if (!require(source, permission)) {
+            return;
+        }
+        if (("unregister".equals(action) || "deleteaccount".equals(action) || "unreserve".equals(action)) && args.length < 2
+                && !"unreserve".equals(action)) {
+            usage(source, "/ra " + action + " <player>");
+            return;
+        }
+        if ("unreserve".equals(action) && args.length < 3) {
+            usage(source, "/ra premium unreserve <username>");
+            return;
+        }
         pending.put(actor(source), new PendingAction(action, args, Instant.now().plusSeconds(30)));
         send(source, "error.confirm");
     }
 
     private void confirmPending(CommandSource source) {
+        if (!Permissions.canUseAdmin(source)) {
+            unknown(source, "riveauth", new String[]{"confirm"});
+            return;
+        }
         PendingAction action = pending.remove(actor(source));
         if (action == null || action.expires().isBefore(Instant.now())) {
             send(source, "error.nothing-to-confirm");
@@ -718,7 +863,11 @@ public final class AdminCommands implements SimpleCommand {
         if (Permissions.has(source, permission)) {
             return true;
         }
-        send(source, "error.no-permission");
+        if (source instanceof Player) {
+            unknown(source, "riveauth", new String[0]);
+        } else {
+            send(source, "error.no-permission");
+        }
         return false;
     }
 
@@ -729,7 +878,7 @@ public final class AdminCommands implements SimpleCommand {
     private void send(CommandSource source, String key, Map<String, String> extra) {
         Map<String, String> values = values(source);
         values.putAll(extra);
-        source.sendMessage(plugin.runtime().configs().messages().component(key, values));
+        source.sendMessage(plugin.runtime().configs().messages().kick(key, values));
     }
 
     private void usage(CommandSource source, String usage) {
@@ -752,18 +901,65 @@ public final class AdminCommands implements SimpleCommand {
         }
     }
 
+    static void unknown(CommandSource source, String alias, String[] args) {
+        if (!(source instanceof Player)) {
+            source.sendMessage(Component.text("Command not found.", NamedTextColor.RED));
+            return;
+        }
+        StringBuilder command = new StringBuilder(alias == null || alias.isBlank() ? "riveauth" : alias);
+        if (args != null) {
+            for (String arg : args) {
+                command.append(' ').append(arg);
+            }
+        }
+        source.sendMessage(Component.translatable("command.unknown.command", NamedTextColor.RED)
+                .append(Component.newline())
+                .append(Component.text(command.toString(), NamedTextColor.GRAY)
+                        .append(Component.translatable("command.context.here", NamedTextColor.RED)
+                                .decorate(TextDecoration.ITALIC))));
+    }
+
+    @Override
+    public boolean hasPermission(Invocation invocation) {
+        return Permissions.canUseAdmin(invocation.source());
+    }
+
     @Override
     public List<String> suggest(Invocation invocation) {
+        if (!Permissions.canUseAdmin(invocation.source())) {
+            return List.of();
+        }
         String[] args = invocation.arguments();
         if (args.length <= 1) {
-            return filter(List.of("help", "info", "accounts", "search", "register", "unregister", "resetpassword",
-                    "setpassword", "forcechangepassword", "forcelogout", "lock", "unlock", "rename", "deleteaccount",
-                    "session", "premium", "conflicts", "conflict", "attempts", "clearattempts", "ipinfo", "ipblock",
-                    "ipunblock", "audit", "stats", "database", "reload", "version", "debug", "confirm", "cancel",
-                    "setup", "checksetup", "setspawn", "spawn", "setauthserver", "setdefaultserver"),
-                    args.length == 0 ? "" : args[0]);
+            List<String> allowed = new ArrayList<>();
+            for (String sub : SUBCOMMANDS) {
+                if (canSuggest(invocation.source(), sub)) {
+                    allowed.add(sub);
+                }
+            }
+            return filter(allowed, args.length == 0 ? "" : args[0]);
         }
         return List.of();
+    }
+
+    private static boolean canSuggest(CommandSource source, String sub) {
+        return switch (sub) {
+            case "help", "version", "confirm", "cancel" -> true;
+            case "info", "accounts", "search", "stats" -> Permissions.has(source, Permissions.INFO);
+            case "register" -> Permissions.has(source, Permissions.REGISTER);
+            case "unregister", "deleteaccount" -> Permissions.has(source, Permissions.UNREGISTER);
+            case "resetpassword", "forcechangepassword" -> Permissions.has(source, Permissions.PASSWORD_RESET);
+            case "setpassword" -> Permissions.has(source, Permissions.PASSWORD_SET);
+            case "forcelogout", "session" -> Permissions.has(source, Permissions.SESSION);
+            case "premium" -> Permissions.has(source, Permissions.PREMIUM);
+            case "conflicts", "conflict" -> Permissions.has(source, Permissions.CONFLICT);
+            case "attempts", "clearattempts", "ipinfo", "audit" -> Permissions.has(source, Permissions.AUDIT);
+            case "lock", "unlock", "rename", "ipblock", "ipunblock" -> Permissions.has(source, Permissions.ADMIN);
+            case "database" -> Permissions.has(source, Permissions.DATABASE);
+            case "reload" -> Permissions.has(source, Permissions.RELOAD);
+            case "debug" -> Permissions.has(source, Permissions.DEBUG);
+            default -> Permissions.has(source, Permissions.SPAWN);
+        };
     }
 
     private static List<String> filter(List<String> values, String prefix) {

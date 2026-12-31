@@ -87,7 +87,6 @@ restrictions:
     - l
     - register
     - reg
-    - authhelp
 
 titles:
   enabled: true

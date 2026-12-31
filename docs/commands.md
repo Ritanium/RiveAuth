@@ -11,7 +11,6 @@ These commands are registered on Velocity.
 | `/changepassword <old> <new> <confirm>` | `/changepass` | Change a cracked password and invalidate the session |
 | `/logout` | | End the current session |
 | `/session` | | Show remaining session time |
-| `/authhelp` | | Show player help |
 
 Passwords are never offered in tab completion. Other plugins can still intercept these commands if they listen first. Do not log command arguments on a public network.
 
@@ -22,6 +21,8 @@ Premium accounts cannot use password commands.
 Main command: `/riveauth`, aliases `/ra` and `/rauth`.
 
 Account, session, premium, conflict, audit and database commands run on Velocity. Spawn commands can be run on Paper or forwarded from Velocity to the current backend.
+
+Operators, console, and players with any `riveauth.admin` permission can see and use the command. Other players do not see `/riveauth`, `/ra` or `/rauth` in tab completion. If they type the command or a subcommand they cannot use, the server replies as it would for an unknown command. RiveAuth does not send a permission-denied message in that case.
 
 Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` aborts the pending action.
 
@@ -63,6 +64,8 @@ Deleting an account does not remove a premium reservation.
 - `/ra version`
 - `/ra debug`
 
+`/ra stats`, `/ra audit`, `/ra info` and the other inspection commands print labelled multi-line output.
+
 ## Permissions
 
 - `riveauth.admin`
@@ -83,3 +86,5 @@ Deleting an account does not remove a premium reservation.
 - `riveauth.bypass.registrationlimit`
 
 No permission bypasses premium ownership verification. LuckPerms can assign these nodes on Velocity or Paper. Grant account-management nodes on the proxy.
+
+On Paper, operator status also grants access. On Velocity, console and players with `*` or an admin node can use the command.
