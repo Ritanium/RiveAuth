@@ -17,6 +17,8 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Plugin(
         id = "riveauth",
@@ -34,6 +36,11 @@ public final class RiveAuthVelocityPlugin {
 
     private AuthRuntime runtime;
     private BackendMessenger messenger;
+    private final ExecutorService async = Executors.newFixedThreadPool(4, runnable -> {
+        Thread thread = new Thread(runnable, "riveauth-async");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     @Inject
     public RiveAuthVelocityPlugin(ProxyServer proxy, Logger logger, @DataDirectory Path dataDirectory) {
@@ -66,6 +73,11 @@ public final class RiveAuthVelocityPlugin {
         if (runtime != null) {
             runtime.close();
         }
+        async.shutdownNow();
+    }
+
+    public void runAsync(Runnable task) {
+        async.execute(task);
     }
 
     private void registerCommands() {

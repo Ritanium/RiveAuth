@@ -31,9 +31,26 @@ permissions:
   riveauth.admin:
     default: op
     children:
+      riveauth.admin.*: true
+  riveauth.admin.*:
+    default: op
+    children:
+      riveauth.admin.info: true
+      riveauth.admin.register: true
+      riveauth.admin.unregister: true
+      riveauth.admin.password.reset: true
+      riveauth.admin.password.set: true
+      riveauth.admin.session: true
+      riveauth.admin.premium: true
+      riveauth.admin.conflict: true
       riveauth.admin.spawn: true
+      riveauth.admin.database: true
       riveauth.admin.reload: true
+      riveauth.admin.audit: true
+      riveauth.admin.debug: true
   riveauth.admin.spawn:
     default: op
   riveauth.admin.reload:
     default: op
+  riveauth.bypass.registrationlimit:
+    default: false

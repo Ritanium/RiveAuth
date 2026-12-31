@@ -42,7 +42,7 @@ public final class AuthRuntime implements RiveAuthAPI, AutoCloseable {
                 configs.config().argonIterations(),
                 configs.config().argonParallelism()
         );
-        this.auth = new AuthService(configs.config(), repository, hasher, new PasswordPolicy(configs.config()), events, logger);
+        this.auth = new AuthService(configs::config, repository, hasher, events, logger);
         this.crypto = new NetworkCrypto(configs.config().sharedSecret());
         this.hashLimiter = new RateLimiter(20, 10_000);
     }

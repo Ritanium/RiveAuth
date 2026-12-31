@@ -125,6 +125,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        savePreviousLocation(player);
         restore(player);
         states.remove(player.getUniqueId());
         hiddenInventories.remove(player.getUniqueId());
@@ -145,6 +146,10 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     }
 
     public Map<String, String> placeholders(Player player) {
+        return placeholders(player, Map.of());
+    }
+
+    public Map<String, String> placeholders(Player player, Map<String, String> extra) {
         Map<String, String> values = new HashMap<>();
         values.put("player", player == null ? "" : player.getName());
         values.put("username", player == null ? "" : player.getName());
@@ -152,6 +157,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         values.put("discord", configs.config().discord());
         values.put("version", RiveAuthVersion.VERSION);
         values.put("server", configs.config().authServer());
+        values.putAll(extra);
         return values;
     }
 
@@ -162,7 +168,10 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         if (state.authenticated()) {
             restore(player);
             if (!wasAuthenticated) {
-                spawns.teleportAfter(player);
+                if (!restorePreviousLocation(player)) {
+                    spawns.teleportAfter(player);
+                }
+                playConfiguredSound(player, "success");
                 player.showTitle(Title.title(
                         configs.messages().component("titles.success-title", placeholders(player)),
                         configs.messages().component("titles.success-subtitle", placeholders(player)),
@@ -228,6 +237,64 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         Component message = configs.messages().component(registered ? "login.required" : "register.required", placeholders(player));
         player.sendMessage(message);
         player.sendActionBar(message);
+        playConfiguredSound(player, "reminder");
+    }
+
+    private void playConfiguredSound(Player player, String key) {
+        Map<String, Object> sounds = me.ritanium.riveauth.config.YamlFiles.section(configs.config().raw(), "sounds");
+        Object enabled = sounds.get("enabled");
+        if (enabled instanceof Boolean flag && !flag) {
+            return;
+        }
+        Object sound = sounds.get(key);
+        if (sound != null) {
+            player.playSound(player.getLocation(), String.valueOf(sound), 1.0f, 1.0f);
+        }
+    }
+
+    private boolean restorePreviousLocation(Player player) {
+        if (!configs.config().returnToPreviousServer()) {
+            return false;
+        }
+        java.io.File file = new java.io.File(getDataFolder(), "locations.yml");
+        org.bukkit.configuration.file.YamlConfiguration yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
+        String path = player.getUniqueId().toString();
+        if (!yaml.contains(path + ".world")) {
+            return false;
+        }
+        org.bukkit.World world = Bukkit.getWorld(yaml.getString(path + ".world", "world"));
+        if (world == null) {
+            return false;
+        }
+        player.teleportAsync(new org.bukkit.Location(
+                world,
+                yaml.getDouble(path + ".x"),
+                yaml.getDouble(path + ".y"),
+                yaml.getDouble(path + ".z"),
+                (float) yaml.getDouble(path + ".yaw"),
+                (float) yaml.getDouble(path + ".pitch")
+        ));
+        return true;
+    }
+
+    private void savePreviousLocation(Player player) {
+        if (restricted(player)) {
+            return;
+        }
+        java.io.File file = new java.io.File(getDataFolder(), "locations.yml");
+        org.bukkit.configuration.file.YamlConfiguration yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
+        String path = player.getUniqueId().toString();
+        yaml.set(path + ".world", player.getWorld().getName());
+        yaml.set(path + ".x", player.getLocation().getX());
+        yaml.set(path + ".y", player.getLocation().getY());
+        yaml.set(path + ".z", player.getLocation().getZ());
+        yaml.set(path + ".yaw", player.getLocation().getYaw());
+        yaml.set(path + ".pitch", player.getLocation().getPitch());
+        try {
+            yaml.save(file);
+        } catch (java.io.IOException ex) {
+            getLogger().warning("Unable to save previous location: " + ex.getMessage());
+        }
     }
 
     private void requestAuthState(Player player) {

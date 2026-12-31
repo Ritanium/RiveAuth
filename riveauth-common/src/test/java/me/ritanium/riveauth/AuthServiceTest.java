@@ -205,6 +205,25 @@ class AuthServiceTest {
     }
 
     @Test
+    void pendingAdminRegistrationRequiresPlayerPasswordSetup() {
+        AuthService.CommandResult pending = auth.createPendingCracked("Newbie", "admin");
+        assertTrue(pending.success());
+        assertEquals(AuthOutcome.Status.NEED_REGISTER, auth.completeOfflineLogin("Newbie", "10.0.0.4").status());
+        AuthService.CommandResult finished = auth.register("Newbie", "10.0.0.4", "CorrectHorse1", "CorrectHorse1");
+        assertTrue(finished.success());
+        assertTrue(hasher.verify("CorrectHorse1".toCharArray(), repository.findByUsername("Newbie").orElseThrow().passwordHash()));
+    }
+
+    @Test
+    void passwordResetRequiresRegistrationAgain() {
+        auth.register("Miner", "192.168.0.10", "CorrectHorse1", "CorrectHorse1");
+        AccountRecord account = repository.findByUsername("Miner").orElseThrow();
+        repository.setPassword(account.id(), null, true);
+        assertEquals(AuthOutcome.Status.NEED_REGISTER, auth.completeOfflineLogin("Miner", "192.168.0.10").status());
+        assertTrue(auth.register("Miner", "192.168.0.10", "AnotherPass1", "AnotherPass1").success());
+    }
+
+    @Test
     void databaseFailureFailsClosed() {
         database.close();
         PreLoginDecision decision = auth.decidePreLogin("Steve", "play.example.com", "1.1.1.1");

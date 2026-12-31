@@ -27,6 +27,7 @@ public final class ConfigService {
         YamlFiles.copyResourceIfMissing("/messages.yml", messagesPath);
         Map<String, Object> configMap = YamlFiles.load(configPath);
         ensureSecret(configPath, configMap);
+        mergeMissingMessages(messagesPath);
         this.config = new RiveConfig(configMap);
         this.messages = new Messages(YamlFiles.load(messagesPath));
         for (String warning : config.warnings()) {
@@ -64,6 +65,44 @@ public final class ConfigService {
 
     public Path dataDirectory() {
         return dataDirectory;
+    }
+
+    public void setNetworkServer(String key, String server) throws IOException {
+        Path configPath = dataDirectory.resolve("config.yml");
+        Map<String, Object> configMap = YamlFiles.load(configPath);
+        Map<String, Object> network = YamlFiles.asMap(configMap.get("network"));
+        network.put(key, server);
+        configMap.put("network", network);
+        YamlFiles.save(configPath, configMap);
+        this.config = new RiveConfig(configMap);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void mergeMissingMessages(Path messagesPath) throws IOException {
+        Map<String, Object> defaults = YamlFiles.loadResource("/messages.yml");
+        Map<String, Object> current = YamlFiles.load(messagesPath);
+        if (merge(defaults, current)) {
+            YamlFiles.save(messagesPath, current);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static boolean merge(Map<String, Object> defaults, Map<String, Object> current) {
+        boolean changed = false;
+        for (Map.Entry<String, Object> entry : defaults.entrySet()) {
+            Object existing = current.get(entry.getKey());
+            if (existing == null) {
+                current.put(entry.getKey(), entry.getValue());
+                changed = true;
+            } else if (entry.getValue() instanceof Map<?, ?> defaultSection && existing instanceof Map<?, ?>) {
+                Map<String, Object> currentSection = YamlFiles.asMap(existing);
+                if (merge(YamlFiles.asMap(defaultSection), currentSection)) {
+                    current.put(entry.getKey(), currentSection);
+                    changed = true;
+                }
+            }
+        }
+        return changed;
     }
 
     private void ensureSecret(Path configPath, Map<String, Object> configMap) throws IOException {

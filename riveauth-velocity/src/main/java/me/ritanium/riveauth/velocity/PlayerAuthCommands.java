@@ -31,7 +31,7 @@ public final class PlayerAuthCommands implements SimpleCommand {
             return;
         }
         String[] args = invocation.arguments();
-        plugin.proxy().getScheduler().buildTask(plugin, () -> handle(player, args)).schedule();
+        plugin.runAsync(() -> handle(player, args));
     }
 
     private void handle(Player player, String[] args) {
@@ -65,7 +65,9 @@ public final class PlayerAuthCommands implements SimpleCommand {
             send(player, "login.cooldown");
             return;
         }
-        AuthService.CommandResult result = plugin.runtime().auth().register(player.getUsername(), pending.ip(), args[0], args[1]);
+        boolean bypass = player.hasPermission(Permissions.BYPASS_REG_LIMIT);
+        AuthService.CommandResult result = plugin.runtime().auth()
+                .register(player.getUsername(), pending.ip(), args[0], args[1], bypass);
         finishAuth(player, pending, result);
     }
 

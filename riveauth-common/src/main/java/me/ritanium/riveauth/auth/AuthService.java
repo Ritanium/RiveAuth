@@ -26,22 +26,33 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class AuthService {
-    private final RiveConfig config;
+    private final java.util.function.Supplier<RiveConfig> configSupplier;
     private final AccountRepository repository;
     private final PasswordHasher hasher;
-    private final PasswordPolicy policy;
     private final AuthEventBus events;
     private final RiveLogger logger;
     private final ConcurrentHashMap<String, Object> usernameLocks = new ConcurrentHashMap<>();
 
     public AuthService(RiveConfig config, AccountRepository repository, PasswordHasher hasher,
                        PasswordPolicy policy, AuthEventBus events, RiveLogger logger) {
-        this.config = config;
+        this(() -> config, repository, hasher, events, logger);
+    }
+
+    public AuthService(java.util.function.Supplier<RiveConfig> configSupplier, AccountRepository repository,
+                       PasswordHasher hasher, AuthEventBus events, RiveLogger logger) {
+        this.configSupplier = configSupplier;
         this.repository = repository;
         this.hasher = hasher;
-        this.policy = policy;
         this.events = events;
         this.logger = logger;
+    }
+
+    private RiveConfig config() {
+        return configSupplier.get();
+    }
+
+    private PasswordPolicy policy() {
+        return new PasswordPolicy(config());
     }
 
     public PreLoginDecision decidePreLogin(String username, String hostname, String ip) {
@@ -53,7 +64,7 @@ public final class AuthService {
                 return PreLoginDecision.deny("error.ip-blocked");
             }
             boolean crackedHost = isCrackedHostname(hostname);
-            boolean reserved = config.protectUsernames() && repository.isReserved(username);
+            boolean reserved = config().protectUsernames() && repository.isReserved(username);
             Optional<AccountRecord> account = repository.findByUsername(username);
 
             if (account.isPresent() && account.get().locked()) {
@@ -66,7 +77,7 @@ public final class AuthService {
                 return PreLoginDecision.online();
             }
             if (crackedHost) {
-                if (!config.crackedEnabled()) {
+                if (!config().crackedEnabled()) {
                     return PreLoginDecision.deny("error.cracked-disabled");
                 }
                 if (account.isPresent() && account.get().premium()) {
@@ -74,10 +85,10 @@ public final class AuthService {
                 }
                 return PreLoginDecision.offline();
             }
-            if (config.premiumEnabled()) {
+            if (config().premiumEnabled()) {
                 return PreLoginDecision.online();
             }
-            return config.crackedEnabled() ? PreLoginDecision.offline() : PreLoginDecision.deny("error.auth-disabled");
+            return config().crackedEnabled() ? PreLoginDecision.offline() : PreLoginDecision.deny("error.auth-disabled");
         } catch (DatabaseException ex) {
             logger.error("Database unavailable during pre-login", ex);
             return PreLoginDecision.deny("error.database");
@@ -134,12 +145,12 @@ public final class AuthService {
 
     public AuthOutcome completeOfflineLogin(String username, String ip) {
         try {
-            if (config.protectUsernames() && repository.isReserved(username)) {
+            if (config().protectUsernames() && repository.isReserved(username)) {
                 return AuthOutcome.denied("premium.protected");
             }
             Optional<AccountRecord> account = repository.findByUsername(username);
             if (account.isEmpty()) {
-                if (!config.crackedEnabled()) {
+                if (!config().crackedEnabled()) {
                     return AuthOutcome.denied("error.cracked-disabled");
                 }
                 return AuthOutcome.needRegister();
@@ -151,14 +162,17 @@ public final class AuthService {
             if (record.locked()) {
                 return AuthOutcome.denied("error.locked");
             }
+            if (record.passwordHash() == null) {
+                return AuthOutcome.needRegister();
+            }
             Optional<SessionRecord> session = repository.findSession(record.id());
             Instant now = Instant.now();
-            if (config.sessionsEnabled() && session.isPresent()) {
+            if (config().sessionsEnabled() && session.isPresent()) {
                 SessionRecord current = session.get();
-                boolean sameIp = !config.sessionRequireSameIp() || current.ip().equals(ip);
+                boolean sameIp = !config().sessionRequireSameIp() || current.ip().equals(ip);
                 if (!current.expired(now) && sameIp) {
-                    if (config.sessionRefreshOnReconnect()) {
-                        Instant expires = now.plusSeconds(config.sessionDurationSeconds());
+                    if (config().sessionRefreshOnReconnect()) {
+                        Instant expires = now.plusSeconds(config().sessionDurationSeconds());
                         repository.saveSession(record.id(), ip, now, expires);
                         current = new SessionRecord(record.id(), ip, now, expires);
                     }
@@ -182,26 +196,41 @@ public final class AuthService {
     }
 
     public CommandResult register(String username, String ip, String password, String confirm) {
+        return register(username, ip, password, confirm, false);
+    }
+
+    public CommandResult register(String username, String ip, String password, String confirm, boolean bypassLimit) {
         Object lock = usernameLocks.computeIfAbsent(Usernames.normalize(username), key -> new Object());
         synchronized (lock) {
             try {
                 if (repository.isReserved(username)) {
                     return CommandResult.fail("premium.protected");
                 }
-                if (repository.findByUsername(username).isPresent()) {
+                Optional<AccountRecord> existing = repository.findByUsername(username);
+                if (existing.isPresent() && existing.get().passwordHash() != null) {
                     return CommandResult.fail("register.already");
                 }
-                if (repository.countRegistrationsByIp(ip) >= config.maxRegistrationsPerIp()) {
+                if (existing.isPresent() && existing.get().premium()) {
+                    return CommandResult.fail("premium.protected");
+                }
+                if (!bypassLimit && existing.isEmpty()
+                        && repository.countRegistrationsByIp(ip) >= config().maxRegistrationsPerIp()) {
                     return CommandResult.fail("register.ip-limit");
                 }
-                PasswordPolicy.Result validation = policy.validate(password, confirm);
+                PasswordPolicy.Result validation = policy().validate(password, confirm);
                 if (validation != PasswordPolicy.Result.OK) {
                     return CommandResult.fail(policyKey(validation));
                 }
                 char[] chars = PasswordHasher.chars(password);
                 String hash = hasher.hash(chars);
                 PasswordHasher.wipe(chars);
-                AccountRecord account = repository.createCracked(username, hash, ip);
+                AccountRecord account;
+                if (existing.isPresent()) {
+                    repository.setPassword(existing.get().id(), hash, false);
+                    account = repository.findById(existing.get().id()).orElseThrow();
+                } else {
+                    account = repository.createCracked(username, hash, ip);
+                }
                 Instant expires = startSession(account, ip);
                 repository.audit(username, "REGISTER", Usernames.normalize(username), "ip=" + ip);
                 events.publish(new RiveAuthRegisterEvent(account.offlineUuid(), account.username()));
@@ -216,6 +245,28 @@ public final class AuthService {
         }
     }
 
+    public CommandResult createPendingCracked(String username, String ip) {
+        try {
+            if (!Usernames.isValid(username)) {
+                return CommandResult.fail("error.invalid-username");
+            }
+            if (repository.isReserved(username)) {
+                return CommandResult.fail("premium.protected");
+            }
+            Optional<AccountRecord> existing = repository.findByUsername(username);
+            if (existing.isPresent()) {
+                return CommandResult.fail("register.already");
+            }
+            AccountRecord account = repository.createCracked(username, null, ip);
+            repository.setMustChangePassword(account.id(), true);
+            repository.audit("ADMIN", "ADMIN_REGISTER", Usernames.normalize(username), "pending-password");
+            return CommandResult.ok("admin.register-created", account, null);
+        } catch (DatabaseException ex) {
+            logger.error("Database unavailable during administrative registration", ex);
+            return CommandResult.fail("error.database");
+        }
+    }
+
     public CommandResult login(String username, String ip, String password) {
         try {
             Optional<AccountRecord> found = repository.findByUsername(username);
@@ -226,15 +277,18 @@ public final class AuthService {
             if (account.premium()) {
                 return CommandResult.fail("premium.no-password");
             }
+            if (account.passwordHash() == null) {
+                return CommandResult.fail("register.pending");
+            }
             if (account.locked()) {
                 return CommandResult.fail("error.locked");
             }
             if (repository.isReserved(username)) {
                 return CommandResult.fail("premium.protected");
             }
-            long windowStart = Instant.now().minusSeconds(config.loginCooldownSeconds()).toEpochMilli();
+            long windowStart = Instant.now().minusSeconds(config().loginCooldownSeconds()).toEpochMilli();
             int failures = repository.failedAttempts(username, windowStart);
-            if (failures >= config.maximumAttempts()) {
+            if (failures >= config().maximumAttempts()) {
                 return CommandResult.fail("login.cooldown");
             }
             char[] chars = PasswordHasher.chars(password);
@@ -274,7 +328,7 @@ public final class AuthService {
             if (!matches) {
                 return CommandResult.fail("login.incorrect");
             }
-            PasswordPolicy.Result validation = policy.validate(newPassword, confirm);
+            PasswordPolicy.Result validation = policy().validate(newPassword, confirm);
             if (validation != PasswordPolicy.Result.OK) {
                 return CommandResult.fail(policyKey(validation));
             }
@@ -315,7 +369,7 @@ public final class AuthService {
         if (colon >= 0) {
             host = host.substring(0, colon);
         }
-        String cracked = config.crackedHostname().toLowerCase(Locale.ROOT);
+        String cracked = config().crackedHostname().toLowerCase(Locale.ROOT);
         return host.equals(cracked) || host.endsWith("." + cracked);
     }
 
@@ -334,7 +388,7 @@ public final class AuthService {
     }
 
     private AuthOutcome conflict(String username, UUID premiumUuid, AccountRecord cracked) {
-        if (config.logConflicts()) {
+        if (config().logConflicts()) {
             repository.recordConflict(username, cracked.id(), premiumUuid, username);
         }
         events.publish(new RiveAuthOwnershipConflictEvent(premiumUuid, username, premiumUuid, cracked.id()));
@@ -342,15 +396,15 @@ public final class AuthService {
     }
 
     private Instant startSession(AccountRecord account, String ip) {
-        if (!config.sessionsEnabled() || !config.sessionPersistAcrossRestarts()) {
-            Instant expires = Instant.now().plusSeconds(config.sessionDurationSeconds());
-            if (config.sessionsEnabled()) {
+        if (!config().sessionsEnabled() || !config().sessionPersistAcrossRestarts()) {
+            Instant expires = Instant.now().plusSeconds(config().sessionDurationSeconds());
+            if (config().sessionsEnabled()) {
                 repository.saveSession(account.id(), ip, Instant.now(), expires);
             }
             return expires;
         }
         Instant now = Instant.now();
-        Instant expires = now.plusSeconds(config.sessionDurationSeconds());
+        Instant expires = now.plusSeconds(config().sessionDurationSeconds());
         repository.saveSession(account.id(), ip, now, expires);
         return expires;
     }
