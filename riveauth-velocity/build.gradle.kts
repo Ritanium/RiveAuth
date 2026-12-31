@@ -18,14 +18,12 @@ tasks.shadowJar {
     archiveBaseName.set("RiveAuth-Velocity")
     archiveClassifier.set("")
     archiveVersion.set("")
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
     mergeServiceFiles()
     relocate("com.zaxxer.hikari", "me.ritanium.riveauth.lib.hikari")
     relocate("org.yaml.snakeyaml", "me.ritanium.riveauth.lib.snakeyaml")
-    relocate("org.sqlite", "me.ritanium.riveauth.lib.sqlite")
-    relocate("com.mysql", "me.ritanium.riveauth.lib.mysql")
-    relocate("org.mariadb", "me.ritanium.riveauth.lib.mariadb")
     relocate("org.bouncycastle", "me.ritanium.riveauth.lib.bouncycastle")
-    relocate("org.slf4j", "me.ritanium.riveauth.lib.slf4j")
+    exclude("org/slf4j/**")
 }
 
 tasks.build {
