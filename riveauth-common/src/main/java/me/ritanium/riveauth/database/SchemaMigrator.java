@@ -23,6 +23,11 @@ public final class SchemaMigrator {
             if (current < 1) {
                 applyV1(connection, database.sqlite());
                 insertVersion(connection, 1);
+                current = 1;
+            }
+            if (current < 2) {
+                applyV2(connection);
+                insertVersion(connection, 2);
             }
             return null;
         });
@@ -124,10 +129,17 @@ public final class SchemaMigrator {
                     )
                     """);
             statement.execute("CREATE INDEX IF NOT EXISTS idx_accounts_premium_uuid ON riveauth_accounts(premium_uuid)");
+            statement.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_offline_uuid ON riveauth_accounts(offline_uuid)");
             statement.execute("CREATE INDEX IF NOT EXISTS idx_attempts_user ON riveauth_login_attempts(username_normalized, attempted_at)");
             statement.execute("CREATE INDEX IF NOT EXISTS idx_attempts_ip ON riveauth_login_attempts(ip, attempted_at)");
             statement.execute("CREATE INDEX IF NOT EXISTS idx_conflicts_user ON riveauth_conflicts(username_normalized, resolved)");
             statement.execute("CREATE INDEX IF NOT EXISTS idx_sessions_expires ON riveauth_sessions(expires_at)");
+        }
+    }
+
+    private static void applyV2(Connection connection) throws Exception {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_offline_uuid ON riveauth_accounts(offline_uuid)");
         }
     }
 }

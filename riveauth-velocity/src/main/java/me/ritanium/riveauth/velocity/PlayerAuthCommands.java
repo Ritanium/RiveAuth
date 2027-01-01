@@ -65,7 +65,7 @@ public final class PlayerAuthCommands implements SimpleCommand {
         }
         boolean bypass = player.hasPermission(Permissions.BYPASS_REG_LIMIT);
         AuthService.CommandResult result = plugin.runtime().auth()
-                .register(player.getUsername(), pending.ip(), args[0], args[1], bypass);
+                .register(player.getUsername(), pending.ip(), args[0], args[1], bypass, player.getUniqueId());
         finishAuth(player, pending, result);
     }
 

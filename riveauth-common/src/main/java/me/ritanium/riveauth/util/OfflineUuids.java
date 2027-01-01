@@ -25,6 +25,14 @@ public final class OfflineUuids {
     }
 
     /**
+     * Version 3 identity that is not derived from a current username. Used when
+     * the vanilla offline UUID for a name is already owned by another account.
+     */
+    public static UUID unique() {
+        return UUID.nameUUIDFromBytes(("RiveAuthOffline:" + UUID.randomUUID()).getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
      * True when the client-declared login UUID is an offline identity.
      * Minecraft 1.20.2+ always sends this UUID. Premium accounts use version 4.
      * A missing UUID cannot be classified and is treated as not offline.

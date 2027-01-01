@@ -29,6 +29,10 @@ That is expected. A premium client on the cracked hostname is disconnected with 
 
 A cracked account already registered that name. Resolve it with `/ra conflict resolve`. Do not delete data until staff have chosen keep, rename, release, reserve or deny.
 
+## A renamed cracked player lost inventory
+
+`/ra rename` keeps the original cracked UUID. The player must reconnect with the new username so Velocity can assign that stored UUID. If they still join with a different UUID, check that Velocity and every Paper backend are on the same RiveAuth version and that modern forwarding is enabled. A later cracked player who uses the old username receives a new UUID and does not inherit the renamed player's data.
+
 ## `/login` does nothing
 
 The command is handled by Velocity. Make sure `RiveAuth-Velocity.jar` is loaded and the player is connected through the proxy. If another plugin cancels commands, RiveAuth may never see `/login`.

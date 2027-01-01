@@ -22,19 +22,23 @@ import me.ritanium.riveauth.auth.PreLoginDecision;
 import me.ritanium.riveauth.network.DisplayNamePayload;
 import me.ritanium.riveauth.network.MessageTypes;
 import me.ritanium.riveauth.security.NetworkCrypto;
+import me.ritanium.riveauth.database.DatabaseException;
 import me.ritanium.riveauth.util.IpAddresses;
 import me.ritanium.riveauth.util.OfflineUuids;
+import me.ritanium.riveauth.util.Usernames;
 import net.kyori.adventure.text.Component;
 
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class ConnectionListener {
     private final RiveAuthVelocityPlugin plugin;
     private final Map<String, AuthOutcome> loginOutcomes = new ConcurrentHashMap<>();
+    private final Map<String, UUID> offlineIdentities = new ConcurrentHashMap<>();
 
     public ConnectionListener(RiveAuthVelocityPlugin plugin) {
         this.plugin = plugin;
@@ -49,7 +53,16 @@ public final class ConnectionListener {
                     event.getUsername(), hostname, ip, event.getUniqueId());
             switch (decision.mode()) {
                 case DENY -> event.setResult(PreLoginEvent.PreLoginComponentResult.denied(kick(decision.messageKey(), event.getUsername())));
-                case FORCE_OFFLINE -> event.setResult(PreLoginEvent.PreLoginComponentResult.forceOfflineMode());
+                case FORCE_OFFLINE -> {
+                    try {
+                        offlineIdentities.put(Usernames.normalize(event.getUsername()),
+                                plugin.runtime().auth().offlineIdentity(event.getUsername()));
+                        event.setResult(PreLoginEvent.PreLoginComponentResult.forceOfflineMode());
+                    } catch (DatabaseException ex) {
+                        plugin.logger().error("Database unavailable while assigning an offline UUID", ex);
+                        event.setResult(PreLoginEvent.PreLoginComponentResult.denied(kick("error.database", event.getUsername())));
+                    }
+                }
                 case FORCE_ONLINE -> event.setResult(PreLoginEvent.PreLoginComponentResult.forceOnlineMode());
             }
         });
@@ -59,7 +72,16 @@ public final class ConnectionListener {
     public void onGameProfile(GameProfileRequestEvent event) {
         if (!event.isOnlineMode()) {
             GameProfile profile = event.getGameProfile();
-            event.setGameProfile(profile.withId(OfflineUuids.fromUsername(event.getUsername())));
+            UUID identity = offlineIdentities.get(Usernames.normalize(event.getUsername()));
+            if (identity == null) {
+                try {
+                    identity = plugin.runtime().auth().offlineIdentity(event.getUsername());
+                } catch (DatabaseException ex) {
+                    plugin.logger().error("Database unavailable while assigning an offline UUID", ex);
+                    identity = OfflineUuids.unique();
+                }
+            }
+            event.setGameProfile(profile.withId(identity));
         }
     }
 
@@ -76,6 +98,12 @@ public final class ConnectionListener {
                 outcome = plugin.runtime().auth().completeOfflineLogin(player.getUsername(), ip);
             }
             loginOutcomes.put(player.getUniqueId().toString(), outcome);
+            if (!player.isOnlineMode() && outcome.account() != null
+                    && outcome.account().offlineUuid() != null
+                    && !player.getUniqueId().equals(outcome.account().offlineUuid())) {
+                event.setResult(ResultedEvent.ComponentResult.denied(kick("error.database", player.getUsername())));
+                return;
+            }
             if (outcome.status() == AuthOutcome.Status.DENIED
                     || outcome.status() == AuthOutcome.Status.CONFLICT
                     || outcome.status() == AuthOutcome.Status.DATABASE_FAILURE) {
@@ -183,6 +211,7 @@ public final class ConnectionListener {
         plugin.removePending(player.getUniqueId());
         plugin.runtime().clearLive(player.getUniqueId());
         loginOutcomes.remove(player.getUniqueId().toString());
+        offlineIdentities.remove(Usernames.normalize(player.getUsername()));
     }
 
     @Subscribe

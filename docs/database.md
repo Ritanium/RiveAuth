@@ -48,7 +48,7 @@ On startup RiveAuth creates and migrates:
 - `riveauth_blocked_ips`
 - `riveauth_schema_version`
 
-Usernames are stored with a normalized lowercase key and a unique constraint. Premium UUIDs are unique when present.
+Usernames are stored with a normalized lowercase key and a unique constraint. Premium UUIDs are unique when present. Offline UUIDs are unique. A cracked rename keeps the stored offline UUID on the same account row and only changes the username.
 
 ## Operations
 

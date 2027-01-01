@@ -29,6 +29,8 @@ server-port=30066
 
 The proxy authenticates premium clients. Paper must not try to authenticate them again.
 
+Paper identifies players by the UUID Velocity forwards. After a cracked rename, Velocity keeps sending the original stored UUID with the new username, so `playerdata`, inventories and other UUID-keyed files stay with that player on every backend.
+
 ## Modern forwarding
 
 In `config/paper-global.yml`:

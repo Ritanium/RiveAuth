@@ -52,6 +52,8 @@ Important keys in `plugins/riveauth/config.yml`:
 
 If the database cannot be opened, Velocity still starts, but RiveAuth denies logins.
 
+On cracked logins Velocity replaces the GameProfile UUID with the account's stored offline UUID. After `/ra rename`, that stored UUID stays with the account, so Paper backends still see the same player identity under the new username.
+
 ## Firewall
 
 Bind Paper to localhost or a private interface. Do not expose backend ports. Direct connections skip Velocity authentication and must be blocked.

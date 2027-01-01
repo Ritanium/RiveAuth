@@ -86,17 +86,24 @@ public final class AccountRepository {
     public AccountRecord createPremium(String username, UUID premiumUuid, String ip) {
         return database.transaction(connection -> {
             String normalized = Usernames.normalize(username);
-            if (findByNormalized(connection, normalized).isPresent() || reserved(connection, normalized)) {
+            if (findByNormalized(connection, normalized).isPresent()) {
                 throw new DatabaseException("Username already claimed");
             }
-            long id = insertAccount(connection, username, normalized, AccountType.PREMIUM,
-                    OfflineUuids.fromUsername(username), premiumUuid, null, ip, false);
+            if (reserved(connection, normalized) && !reservationMatches(connection, normalized, premiumUuid)) {
+                throw new DatabaseException("Username already claimed");
+            }
+            insertAccount(connection, username, normalized, AccountType.PREMIUM,
+                    allocateOfflineUuid(connection, username, null), premiumUuid, null, ip, false);
             reserve(connection, normalized, premiumUuid, "SYSTEM");
             return findByNormalized(connection, normalized).orElseThrow();
         });
     }
 
     public AccountRecord createCracked(String username, String passwordHash, String ip) {
+        return createCracked(username, passwordHash, ip, null);
+    }
+
+    public AccountRecord createCracked(String username, String passwordHash, String ip, UUID preferredUuid) {
         return database.transaction(connection -> {
             String normalized = Usernames.normalize(username);
             if (findByNormalized(connection, normalized).isPresent()) {
@@ -106,9 +113,28 @@ public final class AccountRepository {
                 throw new DatabaseException("Username is premium protected");
             }
             insertAccount(connection, username, normalized, AccountType.CRACKED,
-                    OfflineUuids.fromUsername(username), null, passwordHash, ip, false);
+                    allocateOfflineUuid(connection, username, preferredUuid), null, passwordHash, ip, false);
             return findByNormalized(connection, normalized).orElseThrow();
         });
+    }
+
+    /**
+     * UUID a cracked connection must use. Existing cracked accounts keep the
+     * stored identity after a rename. A free name uses the vanilla offline UUID
+     * unless that UUID is already owned by another account.
+     */
+    public UUID resolveOfflineIdentity(String username) {
+        return database.transaction(connection -> {
+            Optional<AccountRecord> account = findByNormalized(connection, Usernames.normalize(username));
+            if (account.isPresent() && account.get().cracked() && account.get().offlineUuid() != null) {
+                return account.get().offlineUuid();
+            }
+            return allocateOfflineUuid(connection, username, null);
+        });
+    }
+
+    public UUID allocateOfflineUuid(String username) {
+        return database.transaction(connection -> allocateOfflineUuid(connection, username, null));
     }
 
     public void updateLastLogin(long accountId) {
@@ -134,12 +160,17 @@ public final class AccountRepository {
             if (current.isEmpty()) {
                 throw new DatabaseException("Account not found");
             }
+            if (!Usernames.isValid(username)) {
+                throw new DatabaseException("Invalid username");
+            }
+            if (current.get().cracked() && reserved(connection, normalized)) {
+                throw new DatabaseException("Username is premium protected");
+            }
             try (PreparedStatement ps = connection.prepareStatement(
-                    "UPDATE riveauth_accounts SET username = ?, username_normalized = ?, offline_uuid = ? WHERE id = ?")) {
+                    "UPDATE riveauth_accounts SET username = ?, username_normalized = ? WHERE id = ?")) {
                 ps.setString(1, username);
                 ps.setString(2, normalized);
-                ps.setString(3, OfflineUuids.fromUsername(username).toString());
-                ps.setLong(4, accountId);
+                ps.setLong(3, accountId);
                 ps.executeUpdate();
             }
             if (current.get().premium()) {
@@ -609,6 +640,37 @@ public final class AccountRepository {
         });
     }
 
+    private UUID allocateOfflineUuid(Connection connection, String username, UUID preferred) throws SQLException {
+        if (preferred != null) {
+            if (uuidTaken(connection, preferred)) {
+                throw new DatabaseException("Offline UUID is already used");
+            }
+            return preferred;
+        }
+        UUID vanilla = OfflineUuids.fromUsername(username);
+        if (!uuidTaken(connection, vanilla)) {
+            return vanilla;
+        }
+        for (int attempt = 0; attempt < 32; attempt++) {
+            UUID candidate = OfflineUuids.unique();
+            if (!uuidTaken(connection, candidate)) {
+                return candidate;
+            }
+        }
+        throw new DatabaseException("Unable to allocate an offline UUID");
+    }
+
+    private boolean uuidTaken(Connection connection, UUID uuid) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "SELECT id FROM riveauth_accounts WHERE offline_uuid = ? OR premium_uuid = ?")) {
+            ps.setString(1, uuid.toString());
+            ps.setString(2, uuid.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
     private Optional<AccountRecord> findByNormalized(Connection connection, String normalized) throws SQLException {
         try (PreparedStatement ps = connection.prepareStatement(
                 "SELECT * FROM riveauth_accounts WHERE username_normalized = ?")) {
@@ -624,6 +686,20 @@ public final class AccountRepository {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+            }
+        }
+    }
+
+    private boolean reservationMatches(Connection connection, String normalized, UUID premiumUuid) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "SELECT premium_uuid FROM riveauth_premium_reservations WHERE username_normalized = ?")) {
+            ps.setString(1, normalized);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return false;
+                }
+                String value = rs.getString(1);
+                return value != null && premiumUuid != null && premiumUuid.equals(UUID.fromString(value));
             }
         }
     }

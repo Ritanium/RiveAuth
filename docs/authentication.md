@@ -23,8 +23,19 @@ If the premium player later changes their Minecraft name, RiveAuth finds the acc
 
 1. The player joins the cracked hostname.
 2. If the name is not reserved, they may register even when Mojang has an account with that name.
-3. `/register` stores a CRACKED account, an Argon2id hash and a consistent offline UUID derived from the normalized username.
+3. `/register` stores a CRACKED account, an Argon2id hash and a consistent offline UUID. The first owner of a free name receives the vanilla offline UUID derived from the normalized username.
 4. Later joins from the same IP can restore an 8-hour session.
+5. Velocity assigns that stored UUID on every cracked login and modern forwarding sends it to Paper. Paper loads player data by UUID, so the same inventory follows the player across backends.
+
+## Cracked rename
+
+`/ra rename <player> <newname>` and `/ra conflict resolve <player> rename <newname>` keep the existing cracked UUID and attach it to the new username.
+
+- The renamed player joins with the same UUID on Velocity and every Paper backend. Inventory, ender chest and other UUID-keyed data stay with them.
+- The old username no longer resolves to that UUID.
+- A later cracked player who joins with the old username receives a new offline UUID and a new account. They do not receive the renamed player's data. If the vanilla offline UUID of the old name is still owned by the renamed account, RiveAuth allocates a different UUID.
+- If the real premium owner of the old username joins, RiveAuth uses the verified premium UUID. That premium player does not receive the cracked account's data.
+- The renamed player must reconnect with the new username.
 
 ## Premium owner after a cracked registration
 

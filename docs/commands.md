@@ -41,6 +41,8 @@ Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` abort
 - `/ra rename <player> <newname>`
 - `/ra deleteaccount <player>`
 
+`/ra rename` keeps the cracked account's stored UUID and moves that UUID to the new username. The player must reconnect with the new name. Inventory, ender chest and other UUID-keyed Paper data stay with that UUID on every backend. The old username no longer resolves to that account.
+
 Deleting an account does not remove a premium reservation.
 
 ### Sessions, premium and conflicts

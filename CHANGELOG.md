@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.8 - 2027-01-01
+
+- Keep a cracked account's stored UUID when `/ra rename` or conflict rename moves that account to a new username. Paper backends identify players by UUID, so inventory, ender chest and other UUID-keyed data stay with the renamed player on every server.
+- Assign the stored cracked UUID on Velocity login, including after a rename. Modern forwarding then gives every Paper backend that same UUID.
+- Stop resolving the old username to the renamed account. A later cracked join on the old name gets a new offline UUID and a new account. The vanilla offline UUID of the old name stays with the renamed player and is not given to the new player.
+- When the verified premium owner of a released or conflict-renamed username joins, use that player's real premium UUID. Do not give them the cracked account's UUID or data.
+
 ## 1.0.7 - 2027-01-01
 
 - Send `/ra info` and other admin replies as soon as the database returns. Do not hold those replies for the 2-second display-name timeout.

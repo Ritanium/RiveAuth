@@ -224,10 +224,15 @@ public final class AuthService {
     }
 
     public CommandResult register(String username, String ip, String password, String confirm) {
-        return register(username, ip, password, confirm, false);
+        return register(username, ip, password, confirm, false, null);
     }
 
     public CommandResult register(String username, String ip, String password, String confirm, boolean bypassLimit) {
+        return register(username, ip, password, confirm, bypassLimit, null);
+    }
+
+    public CommandResult register(String username, String ip, String password, String confirm, boolean bypassLimit,
+                                  UUID connectionUuid) {
         Object lock = usernameLocks.computeIfAbsent(Usernames.normalize(username), key -> new Object());
         synchronized (lock) {
             try {
@@ -257,7 +262,7 @@ public final class AuthService {
                     repository.setPassword(existing.get().id(), hash, false);
                     account = repository.findById(existing.get().id()).orElseThrow();
                 } else {
-                    account = repository.createCracked(username, hash, ip);
+                    account = repository.createCracked(username, hash, ip, connectionUuid);
                 }
                 Instant expires = startSession(account, ip);
                 repository.audit(username, "REGISTER", Usernames.normalize(username), "ip=" + ip);
@@ -406,6 +411,15 @@ public final class AuthService {
             return account.premiumUuid();
         }
         return account.offlineUuid() != null ? account.offlineUuid() : OfflineUuids.fromUsername(account.username());
+    }
+
+    /**
+     * UUID Velocity assigns to an offline-mode connection. After a cracked
+     * rename this is the original stored UUID, not the vanilla UUID of the new
+     * or old username.
+     */
+    public UUID offlineIdentity(String username) {
+        return repository.resolveOfflineIdentity(username);
     }
 
     private AuthOutcome authenticatePremium(AccountRecord account, boolean firstJoin) {

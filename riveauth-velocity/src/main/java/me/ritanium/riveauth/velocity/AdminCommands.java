@@ -321,8 +321,14 @@ public final class AdminCommands implements SimpleCommand {
             send(source, "admin.not-found");
             return;
         }
-        plugin.runtime().repository().updateUsername(account.get().id(), args[2]);
-        plugin.runtime().repository().audit(actor(source), "RENAME", Usernames.normalize(args[2]), "from=" + args[1]);
+        try {
+            plugin.runtime().repository().updateUsername(account.get().id(), args[2]);
+        } catch (RuntimeException ex) {
+            send(source, "admin.not-found");
+            return;
+        }
+        plugin.runtime().repository().audit(actor(source), "RENAME", Usernames.normalize(args[2]),
+                "from=" + args[1] + " uuid=" + account.get().offlineUuid());
         send(source, "admin.done");
     }
 
@@ -829,7 +835,12 @@ public final class AdminCommands implements SimpleCommand {
                     send(source, "admin.conflict-rename-needed");
                     return;
                 }
-                plugin.runtime().repository().updateUsername(cracked.get().id(), args[4]);
+                try {
+                    plugin.runtime().repository().updateUsername(cracked.get().id(), args[4]);
+                } catch (RuntimeException ex) {
+                    send(source, "admin.not-found");
+                    return;
+                }
                 plugin.runtime().repository().reserveUsername(args[2], conflict.get().premiumUuid(), actor(source));
                 send(source, "admin.conflict-renamed", Map.of("username", args[2], "reason", args[4]));
             }
