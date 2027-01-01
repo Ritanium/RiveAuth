@@ -83,6 +83,7 @@ public final class RiveAuthVelocityPlugin {
             logger.info("Cracked players must join through hostname " + runtime.configs().config().crackedHostname());
         } catch (Exception ex) {
             logger.error("RiveAuth failed to start; refusing to authenticate players", ex);
+            proxy.getEventManager().register(this, new FailClosedLoginListener());
         }
     }
 

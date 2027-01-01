@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 - 2027-01-02
+
+- Fix MySQL startup migrations. MySQL does not support `CREATE INDEX IF NOT EXISTS`, so RiveAuth now checks `information_schema` and creates a missing index with plain `CREATE INDEX` or `CREATE UNIQUE INDEX`.
+- Keep MariaDB and SQLite migrations working, including `CREATE TABLE IF NOT EXISTS`, `AUTO_INCREMENT` versus `AUTOINCREMENT`, and `TINYINT(1)` versus `INTEGER` flags.
+- Make schema migrations idempotent. A restart can finish tables, indexes, and version rows after a partial run without dropping or rewriting account rows or password hashes.
+- Leave genuine SQL errors uncaught. If migration fails, Velocity still refuses to authenticate players.
+
 ## 1.1.0 - 2027-01-02
 
 - Update shipped `messages.yml` from the user's live file, then add the new 1.1.0 keys in the same theme. Existing `messages.yml` files still receive missing keys without overwriting custom edits.

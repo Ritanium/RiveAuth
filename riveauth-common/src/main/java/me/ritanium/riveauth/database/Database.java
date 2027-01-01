@@ -12,13 +12,17 @@ import java.util.Locale;
 
 public final class Database implements AutoCloseable {
     private final HikariDataSource dataSource;
-    private final boolean sqlite;
+    private final Dialect dialect;
     private final RiveLogger logger;
 
     public Database(RiveConfig config, Path dataDirectory, RiveLogger logger) {
         this.logger = logger;
         String type = config.databaseType().toUpperCase(Locale.ROOT);
-        this.sqlite = type.equals("SQLITE");
+        this.dialect = switch (type) {
+            case "MYSQL" -> Dialect.MYSQL;
+            case "MARIADB" -> Dialect.MARIADB;
+            default -> Dialect.SQLITE;
+        };
         HikariConfig hikari = new HikariConfig();
         hikari.setPoolName("RiveAuth");
         hikari.setMaximumPoolSize(Math.max(2, config.databasePoolSize()));
@@ -48,9 +52,11 @@ public final class Database implements AutoCloseable {
                 hikari.setMaximumPoolSize(1);
             }
         }
+        HikariDataSource created = null;
         try {
-            this.dataSource = new HikariDataSource(hikari);
-            try (Connection connection = dataSource.getConnection()) {
+            created = new HikariDataSource(hikari);
+            this.dataSource = created;
+            try (Connection connection = created.getConnection()) {
                 if (!connection.isValid(3)) {
                     throw new DatabaseException("Database connection is not valid");
                 }
@@ -58,12 +64,25 @@ public final class Database implements AutoCloseable {
             SchemaMigrator.migrate(this);
             logger.info("Connected to " + type + " database");
         } catch (Exception ex) {
+            if (created != null) {
+                created.close();
+            }
             throw new DatabaseException("Unable to initialize database", ex);
         }
     }
 
     public boolean sqlite() {
-        return sqlite;
+        return dialect == Dialect.SQLITE;
+    }
+
+    public Dialect dialect() {
+        return dialect;
+    }
+
+    public enum Dialect {
+        SQLITE,
+        MYSQL,
+        MARIADB
     }
 
     public Connection connection() throws SQLException {
