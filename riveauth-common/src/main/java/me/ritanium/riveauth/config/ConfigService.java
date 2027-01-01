@@ -17,7 +17,8 @@ public final class ConfigService {
             "/messages-v1.yml",
             "/messages-v3.yml",
             "/messages-v4.yml",
-            "/messages-v5.yml"
+            "/messages-v5.yml",
+            "/messages-v6.yml"
     };
     private static final String BROKEN_SERVER_SET =
             "{prefix} <greenSet <gold>{reason}<green> to <gold>{server}<green>.";
@@ -102,6 +103,7 @@ public final class ConfigService {
         }
         changed |= merge(defaults, current);
         changed |= repairBrokenServerSet(defaults, current);
+        changed |= removeResetPasswordHelp(current);
         if (changed) {
             YamlFiles.save(messagesPath, current);
             logger.info("Updated messages.yml with new defaults while keeping custom edits.");
@@ -193,6 +195,29 @@ public final class ConfigService {
             changed = true;
         }
         return changed;
+    }
+
+    static boolean removeResetPasswordHelp(Map<String, Object> current) {
+        Map<String, Object> help = YamlFiles.asMap(current.get("help"));
+        Object admin = help.get("admin");
+        if (!(admin instanceof List<?> lines)) {
+            return false;
+        }
+        List<Object> kept = new ArrayList<>();
+        boolean changed = false;
+        for (Object line : lines) {
+            if (String.valueOf(line).contains("resetpassword")) {
+                changed = true;
+                continue;
+            }
+            kept.add(line);
+        }
+        if (!changed) {
+            return false;
+        }
+        help.put("admin", kept);
+        current.put("help", help);
+        return true;
     }
 
     static boolean repairBrokenServerSet(Map<String, Object> defaults, Map<String, Object> current) {

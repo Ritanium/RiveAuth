@@ -31,8 +31,9 @@ public final class BackendMessenger {
         String serverName = player.getCurrentServer()
                 .map(connection -> connection.getServerInfo().getName())
                 .orElse("");
+        boolean hold = pending != null && pending.authenticated() && pending.holdRestrictions();
         AuthStatePayload payload = new AuthStatePayload(
-                authenticated, registered, type, player.getUsername(), expires, serverName);
+                authenticated, registered, type, player.getUsername(), expires, serverName, hold);
         byte[] signed = plugin.runtime().crypto().sign(MessageTypes.AUTH_STATE, player.getUniqueId(), payload.encode());
         player.getCurrentServer().ifPresent(connection -> connection.sendPluginMessage(CHANNEL, signed));
     }

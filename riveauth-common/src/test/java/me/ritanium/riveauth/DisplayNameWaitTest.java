@@ -70,17 +70,17 @@ class DisplayNameWaitTest {
     @Test
     void shippedInfoAndAuditMessagesDoNotNeedADisplayNameWait() throws Exception {
         Messages messages = new Messages(YamlFiles.loadResource("/messages.yml"));
-        assertFalse(messages.usesPlaceholder("admin.info", "displayname"));
-        assertFalse(messages.usesPlaceholder("admin.audit-header", "displayname"));
+        assertTrue(messages.usesPlaceholder("admin.info", "displayname"));
+        assertTrue(messages.usesPlaceholder("admin.audit-header", "displayname"));
         assertFalse(messages.usesPlaceholder("admin.audit-line", "displayname"));
         assertFalse(messages.usesPlaceholder("admin.audit-footer", "displayname"));
-        List<String> header = messages.resolvedLines("admin.audit-header", Map.of("username", "Philo123"));
+        List<String> header = messages.resolvedLines("admin.audit-header", Map.of("displayname", "Philo123"));
         List<String> line = messages.resolvedLines("admin.audit-line", Map.of("reason", "LOCK"));
         List<String> footer = messages.resolvedLines("admin.audit-footer", Map.of());
-        assertTrue(header.getFirst().contains("Philo123"));
-        assertTrue(header.getFirst().contains("Audit History"));
-        assertEquals(" <dark_gray>♢ <green>LOCK", line.getFirst());
-        assertTrue(footer.getFirst().contains("End of audit history"));
-        assertTrue(messages.usesPlaceholder("admin.info", "username"));
+        assertTrue(header.stream().anyMatch(entry -> entry.contains("Philo123")));
+        assertTrue(header.stream().anyMatch(entry -> entry.contains("Audit History")));
+        assertEquals(" <dark_gray>◆ <green>LOCK", line.getFirst());
+        assertEquals("", footer.getFirst());
+        assertFalse(messages.usesPlaceholder("admin.info", "username"));
     }
 }

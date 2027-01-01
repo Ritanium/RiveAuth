@@ -195,6 +195,9 @@ public final class AuthService {
             }
             Optional<SessionRecord> session = repository.findSession(record.id());
             Instant now = Instant.now();
+            if (record.mustChangePassword()) {
+                return AuthOutcome.needLogin(record);
+            }
             if (config().sessionsEnabled() && session.isPresent()) {
                 SessionRecord current = session.get();
                 boolean sameIp = !config().sessionRequireSameIp() || current.ip().equals(ip);

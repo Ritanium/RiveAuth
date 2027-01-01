@@ -70,7 +70,8 @@ public final class RestrictionListener implements Listener {
         if (plugin.configs().config().allowedCommands().contains(label)
                 || label.equals("riveauth") || label.equals("ra") || label.equals("rauth")
                 || label.equals("login") || label.equals("l") || label.equals("register")
-                || label.equals("reg")) {
+                || label.equals("reg") || label.equals("changepassword") || label.equals("changepass")
+                || label.equals("logout") || label.equals("session")) {
             return;
         }
         event.setCancelled(true);

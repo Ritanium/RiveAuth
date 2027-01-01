@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 - 2027-01-02
+
+- Update shipped `messages.yml` from the user's live file, then add the new 1.1.0 keys in the same theme. Existing `messages.yml` files still receive missing keys without overwriting custom edits.
+- Show password hash, registration time, last login, and session state on `/ra info <player>`. Last login is `Online` while that player is connected. Session uses `<green>Active` and `<red>Inactive` in the placeholder value.
+- Remove `/ra resetpassword`. `/ra unregister <player>` now keeps the stored UUID and account identity, clears the password, and requires `/register` again.
+- Make `/ra deleteaccount <player>` console only. On a cracked account it resets the account and assigns a new stored UUID. Premium accounts are refused. Players, including admins, get a dedicated refusal message.
+- Replace the generic `Done.` reply with a success, fail, or error message for every condition those commands previously collapsed into `Done.`
+- Write usage with `<>` for required arguments, `[]` for optional arguments, `/` between choices, and the alias the sender typed.
+- Keep auth-server movement, block breaking, and the other authentication restrictions after login until the player is sent away from a dedicated auth server.
+- After `/ra forcechangepassword <player>`, require `/login` first, then `/changepassword`, before the default-server transfer. A remaining session does not skip that login. Restrictions stay until the password is changed.
+
 ## 1.0.8 - 2027-01-01
 
 - Keep a cracked account's stored UUID when `/ra rename` or conflict rename moves that account to a new username. Paper backends identify players by UUID, so inventory, ender chest and other UUID-keyed data stay with the renamed player on every server.

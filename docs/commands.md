@@ -28,18 +28,17 @@ Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` abort
 
 ### Accounts
 
-- `/ra info <player>`
+- `/ra info <player>` shows UUID, type, lock state, password hash, registration time, last login, and session state.
 - `/ra accounts [page]`
 - `/ra search <username>`
 - `/ra register <player>` creates a pending cracked account. The player must finish `/register`.
-- `/ra unregister <player>`
-- `/ra resetpassword <player>` clears the hash and requires `/register` again
+- `/ra unregister <player>` keeps the cracked account and stored UUID, clears the password, and requires `/register` again. It does not allocate a new UUID.
 - `/ra setpassword <player> <password>` only if `security.allow-admin-setpassword` is true
-- `/ra forcechangepassword <player>`
+- `/ra forcechangepassword <player>` requires `/login` first, then `/changepassword`, before the player is sent to the default server
 - `/ra forcelogout <player>`
 - `/ra lock <player>` / `/ra unlock <player>`
 - `/ra rename <player> <newname>`
-- `/ra deleteaccount <player>`
+- `/ra deleteaccount <player>` is console only. It resets a cracked account and assigns a new stored UUID. It does not work on premium accounts.
 
 `/ra rename` keeps the cracked account's stored UUID and moves that UUID to the new username. The player must reconnect with the new name. Inventory, ender chest and other UUID-keyed Paper data stay with that UUID on every backend. The old username no longer resolves to that account.
 
@@ -47,11 +46,11 @@ Deleting an account does not remove a premium reservation.
 
 ### Sessions, premium and conflicts
 
-- `/ra session info|remove|clearall|list|cleanup`
-- `/ra premium info|verify|reserve|unreserve|list`
+- `/ra session info/remove/clearall/list/cleanup`
+- `/ra premium info/verify/reserve/unreserve/list`
 - `/ra conflicts`
 - `/ra conflict info <player>`
-- `/ra conflict resolve <player> <keep|rename <newname>|release|reserve|deny>`
+- `/ra conflict resolve <player> keep/rename [newname]/release/reserve/deny`
 
 `/ra premium verify` checks a live online-mode connection. It does not treat a Mojang username lookup as proof. If the player is offline, they must reconnect through the premium hostname.
 
@@ -61,7 +60,7 @@ Deleting an account does not remove a premium reservation.
 - `/ra ipinfo <ip>` / `/ra ipblock <ip>` / `/ra ipunblock <ip>`
 - `/ra audit <player>`
 - `/ra stats`
-- `/ra database status|backup|cleanup`
+- `/ra database status/backup/cleanup`
 - `/ra reload`
 - `/ra version`
 - `/ra debug`

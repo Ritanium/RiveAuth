@@ -69,15 +69,15 @@ class MessagesTest {
         String plain = PlainTextComponentSerializer.plainText().serialize(kick);
 
         assertTrue(plain.contains("RiveMC"));
-        assertTrue(plain.contains("You can't join this because it's only for original minecraft"));
-        assertTrue(plain.contains("accounts holders, You may join using this IP:"));
-        assertTrue(plain.contains("localhost"));
+        assertTrue(plain.contains("Cracked accounts cannot using this ip address."));
+        assertTrue(plain.contains("Please reconnect using the cracked address:"));
+        assertTrue(plain.contains("rivemc.net"));
+        assertTrue(plain.contains("cracked.rivemc.net"));
         assertTrue(plain.contains("Discord"));
         assertTrue(plain.contains("https://discord.gg/rivemc"));
         assertFalse(plain.contains("{discord}"));
         assertFalse(plain.contains("<gold>"));
         assertFalse(plain.contains("<red>"));
-        assertFalse(plain.contains("<pink>"));
         assertFalse(plain.contains("Invalid session"));
         assertTrue(plain.contains("\n"));
         assertEquals(TextColor.fromHexString("#FFAA00"), firstColor(kick));
@@ -94,7 +94,7 @@ class MessagesTest {
         String plain = PlainTextComponentSerializer.plainText().serialize(kick);
 
         assertTrue(plain.contains("RiveMC"));
-        assertTrue(plain.contains("Premium accounts cannot join the cracked server."));
+        assertTrue(plain.contains("Premium accounts cannot using this ip address."));
         assertTrue(plain.contains("Please reconnect using the premium address:"));
         assertTrue(plain.contains("premium.localhost"));
         assertTrue(plain.contains("Discord"));

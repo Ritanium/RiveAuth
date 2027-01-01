@@ -39,7 +39,7 @@ The command is handled by Velocity. Make sure `RiveAuth-Velocity.jar` is loaded 
 
 ## `/ra setpassword` is refused
 
-Direct password setting is disabled by default because command logs can capture the password. Use `/ra resetpassword` and have the player run `/register`.
+Direct password setting is disabled by default because command logs can capture the password. Use `/ra unregister` and have the player run `/register`.
 
 ## Reload did not change database settings
 

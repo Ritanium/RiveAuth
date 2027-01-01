@@ -145,6 +145,9 @@ public final class ConnectionListener {
                     outcome.messageKey(),
                     MessageSupport.placeholders(plugin, player.getUsername(), null, null)
             ));
+            if (dedicatedAuthServer()) {
+                pending.setRestrictUntilLeave(true);
+            }
             if (outcome.accountType() == me.ritanium.riveauth.api.AccountType.PREMIUM) {
                 pending.setHoldOnAuth(true);
                 schedulePremiumTransfer(player);
@@ -161,7 +164,7 @@ public final class ConnectionListener {
             return;
         }
         String authServer = plugin.runtime().configs().config().authServer();
-        if (!pending.authenticated() || pending.holdOnAuth()) {
+        if (!pending.authenticated() || pending.holdOnAuth() || pending.mustChangePassword()) {
             Optional<RegisteredServer> auth = plugin.proxy().getServer(authServer);
             if (auth.isEmpty()) {
                 player.disconnect(kick("error.database", player.getUsername()));
@@ -193,6 +196,8 @@ public final class ConnectionListener {
             String name = event.getServer().getServerInfo().getName();
             if (!name.equalsIgnoreCase(plugin.runtime().configs().config().authServer())) {
                 pending.setLastServer(name);
+                pending.setRestrictUntilLeave(false);
+                pending.setHoldOnAuth(false);
             }
         }
         plugin.messenger().sendAuthState(player);
@@ -269,6 +274,12 @@ public final class ConnectionListener {
                 plugin.logger().debug("Ignored display lookup response");
             }
         }
+    }
+
+    private boolean dedicatedAuthServer() {
+        String auth = plugin.runtime().configs().config().authServer();
+        String destination = plugin.runtime().configs().config().defaultServer();
+        return auth != null && destination != null && !auth.equalsIgnoreCase(destination);
     }
 
     private void schedulePremiumTransfer(Player player) {

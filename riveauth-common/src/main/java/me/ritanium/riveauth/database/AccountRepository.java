@@ -225,6 +225,38 @@ public final class AccountRepository {
         });
     }
 
+    public void resetCrackedPassword(long accountId) {
+        setPassword(accountId, null, true);
+    }
+
+    public UUID reassignOfflineUuid(long accountId) {
+        return database.transaction(connection -> {
+            Optional<AccountRecord> current = findByIdInternal(connection, accountId);
+            if (current.isEmpty() || !current.get().cracked()) {
+                throw new DatabaseException("Cracked account not found");
+            }
+            UUID previous = current.get().offlineUuid();
+            UUID next = null;
+            for (int attempt = 0; attempt < 32; attempt++) {
+                UUID candidate = OfflineUuids.unique();
+                if ((previous == null || !previous.equals(candidate)) && !uuidTaken(connection, candidate)) {
+                    next = candidate;
+                    break;
+                }
+            }
+            if (next == null) {
+                throw new DatabaseException("Unable to allocate an offline UUID");
+            }
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "UPDATE riveauth_accounts SET offline_uuid = ? WHERE id = ?")) {
+                ps.setString(1, next.toString());
+                ps.setLong(2, accountId);
+                ps.executeUpdate();
+            }
+            return next;
+        });
+    }
+
     public void deleteAccount(long accountId) {
         database.transaction(connection -> {
             deleteSession(connection, accountId);

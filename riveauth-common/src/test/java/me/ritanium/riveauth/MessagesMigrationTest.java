@@ -60,15 +60,17 @@ class MessagesMigrationTest {
         Map<String, Object> premium = YamlFiles.asMap(updated.get("premium"));
         assertTrue(premium.get("cracked-rejected") instanceof List<?>);
         List<?> reject = (List<?>) premium.get("cracked-rejected");
-        assertEquals("<gold><b>RiveMC</b></gold>", String.valueOf(reject.getFirst()));
+        assertEquals("<gold><b><RiveMC</b></gold>", String.valueOf(reject.getFirst()));
         assertTrue(reject.stream().anyMatch(line -> String.valueOf(line).contains("{discord}")));
         assertTrue(premium.get("cracked-hostname") instanceof List<?>);
         List<?> hostname = (List<?>) premium.get("cracked-hostname");
-        assertEquals("<red>Premium accounts cannot join the cracked server.", String.valueOf(hostname.get(2)));
-        assertEquals(6, ((Number) updated.get("messages-revision")).intValue());
+        assertEquals("<red>Premium accounts cannot using this ip address.", String.valueOf(hostname.get(2)));
+        assertEquals(7, ((Number) updated.get("messages-revision")).intValue());
         Map<String, Object> premiumAfter = YamlFiles.asMap(updated.get("premium"));
         List<?> hostnameAfter = (List<?>) premiumAfter.get("cracked-hostname");
         assertTrue(hostnameAfter.stream().anyMatch(line -> String.valueOf(line).contains("premium.localhost")));
+        assertTrue(YamlFiles.asMap(updated.get("admin")).containsKey("unregister-success"));
+        assertFalse(YamlFiles.asMap(updated.get("admin")).containsKey("done"));
     }
 
     @Test
@@ -97,7 +99,7 @@ class MessagesMigrationTest {
         assertTrue(hostname.stream().anyMatch(line -> String.valueOf(line).contains("{discord}")));
         List<?> protectedKick = (List<?>) premium.get("protected");
         assertTrue(protectedKick.stream().anyMatch(line -> String.valueOf(line).contains("registered in our databases")));
-        assertEquals(6, ((Number) updated.get("messages-revision")).intValue());
+        assertEquals(7, ((Number) updated.get("messages-revision")).intValue());
     }
 
     @Test
@@ -118,7 +120,7 @@ class MessagesMigrationTest {
         assertEquals("{prefix} <#34D399>Custom set {reason}", String.valueOf(admin.get("server-set")));
         assertEquals("{prefix} <green>Successfully authenticated!",
                 String.valueOf(YamlFiles.asMap(updated.get("login")).get("success")));
-        assertEquals(6, ((Number) updated.get("messages-revision")).intValue());
+        assertEquals(7, ((Number) updated.get("messages-revision")).intValue());
 
         Files.writeString(messages, """
                 admin:
@@ -170,9 +172,51 @@ class MessagesMigrationTest {
         List<?> lines = (List<?>) admin.get("audit-line");
         List<?> footer = (List<?>) admin.get("audit-footer");
         assertTrue(header.stream().anyMatch(line -> String.valueOf(line).contains("Audit History")));
-        assertTrue(header.stream().anyMatch(line -> String.valueOf(line).contains("----------")));
-        assertEquals(" <dark_gray>♢ <green>{reason}", String.valueOf(lines.getFirst()));
-        assertTrue(footer.stream().anyMatch(line -> String.valueOf(line).contains("End of audit history")));
-        assertEquals(6, ((Number) updated.get("messages-revision")).intValue());
+        assertEquals(" <dark_gray>◆ <green>{reason}", String.valueOf(lines.getFirst()));
+        assertEquals("", String.valueOf(footer.getFirst()));
+        assertEquals(7, ((Number) updated.get("messages-revision")).intValue());
+    }
+
+    @Test
+    void previousRevisionSixDefaultsAreReplacedAndCustomEditsAreKept() throws Exception {
+        Path messages = dataDir.resolve("messages.yml");
+        String previous;
+        try (InputStream in = MessagesMigrationTest.class.getResourceAsStream("/messages-v6.yml")) {
+            previous = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        Files.writeString(messages, previous
+                .replace("success: '{prefix} <green>Successfully authenticated!'",
+                        "success: '{prefix} <green>My custom login success'"));
+
+        ConfigService configs = new ConfigService(dataDir, new JulLogger(Logger.getLogger("test"), false));
+        configs.load();
+        Map<String, Object> updated = YamlFiles.load(messages);
+        assertEquals("{prefix} <green>My custom login success",
+                String.valueOf(YamlFiles.asMap(updated.get("login")).get("success")));
+        List<?> reject = (List<?>) YamlFiles.asMap(updated.get("premium")).get("cracked-rejected");
+        assertTrue(reject.stream().anyMatch(line -> String.valueOf(line).contains("rivemc.net")));
+        List<?> help = (List<?>) YamlFiles.asMap(updated.get("help")).get("admin");
+        assertTrue(help.stream().noneMatch(line -> String.valueOf(line).contains("resetpassword")));
+        assertTrue(YamlFiles.asMap(updated.get("admin")).containsKey("delete-console"));
+        assertEquals(7, ((Number) updated.get("messages-revision")).intValue());
+    }
+
+    @Test
+    void liveHelpResetPasswordLineIsRemovedWithoutWipingCustomHelp() throws Exception {
+        Path messages = dataDir.resolve("messages.yml");
+        Files.writeString(messages, """
+                help:
+                  admin:
+                    - "<gray>/ra <white>info <yellow><player> <dark_gray>- <gold>Custom info"
+                    - "<gray>/ra <white>resetpassword <yellow><player> <dark_gray>- <gold>Start a secure password reset"
+                    - "<gray>/ra <white>unregister <yellow><player> <dark_gray>- <gold>Custom unregister"
+                """);
+
+        ConfigService configs = new ConfigService(dataDir, new JulLogger(Logger.getLogger("test"), false));
+        configs.load();
+        List<?> help = (List<?>) YamlFiles.asMap(YamlFiles.load(messages).get("help")).get("admin");
+        assertTrue(help.stream().anyMatch(line -> String.valueOf(line).contains("Custom info")));
+        assertTrue(help.stream().anyMatch(line -> String.valueOf(line).contains("Custom unregister")));
+        assertTrue(help.stream().noneMatch(line -> String.valueOf(line).contains("resetpassword")));
     }
 }

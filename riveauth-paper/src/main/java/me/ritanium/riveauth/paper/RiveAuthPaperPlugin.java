@@ -111,7 +111,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             AuthStatePayload payload = AuthStatePayload.decode(verified.payload());
             PaperAuthState state = states.computeIfAbsent(player.getUniqueId(), PaperAuthState::new);
             boolean wasAuthenticated = state.authenticated();
-            state.apply(payload.authenticated(), payload.registered(), payload.accountType());
+            state.apply(payload.authenticated(), payload.registered(), payload.accountType(), payload.holdRestrictions());
             Bukkit.getScheduler().runTask(this, () -> {
                 rememberBackendName(payload.serverName());
                 applyState(player, state, wasAuthenticated);
@@ -179,7 +179,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             return false;
         }
         PaperAuthState state = states.get(player.getUniqueId());
-        return state == null || !state.authenticated();
+        return state == null || !state.authenticated() || state.holdRestrictions();
     }
 
     public boolean authServer() {
@@ -234,7 +234,12 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         if (!player.isOnline()) {
             return;
         }
-        if (state.authenticated()) {
+        if (state.authenticated() && state.holdRestrictions() && authServer()) {
+            applyRestrictions(player);
+            if (!wasAuthenticated) {
+                playConfiguredSound(player, "success");
+            }
+        } else if (state.authenticated()) {
             restore(player);
             if (!wasAuthenticated && authServer()) {
                 if (state.premium()) {
@@ -412,7 +417,8 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             if (state == null) {
                 continue;
             }
-            if (authServer() && !state.authenticated() && configs.config().failClosed() && now - state.lastUpdate() > timeoutMs + 5_000L && !state.authenticated()) {
+            if (authServer() && restricted(player) && configs.config().failClosed()
+                    && (state.authenticated() || now - state.lastUpdate() > timeoutMs + 5_000L)) {
                 // Keep restrictions in place; Velocity owns the kick timeout.
                 applyRestrictions(player);
             }

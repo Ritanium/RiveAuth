@@ -14,6 +14,8 @@ public final class PendingAuth {
     private volatile Instant startedAt = Instant.now();
     private volatile String lastServer;
     private volatile boolean holdOnAuth;
+    private volatile boolean mustChangePassword;
+    private volatile boolean restrictUntilLeave;
 
     public PendingAuth(UUID playerId, String username, String ip, AuthOutcome outcome) {
         this.playerId = playerId;
@@ -21,6 +23,7 @@ public final class PendingAuth {
         this.ip = ip;
         this.outcome = outcome;
         this.authenticated = outcome.authenticated();
+        this.mustChangePassword = outcome.account() != null && outcome.account().mustChangePassword();
     }
 
     public UUID playerId() {
@@ -58,11 +61,32 @@ public final class PendingAuth {
     public void authenticate(AuthOutcome outcome) {
         this.outcome = outcome;
         this.authenticated = true;
+        this.mustChangePassword = outcome.account() != null && outcome.account().mustChangePassword();
     }
 
     public void unauthenticate() {
         this.authenticated = false;
         this.holdOnAuth = false;
+    }
+
+    public boolean mustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
+    }
+
+    public boolean restrictUntilLeave() {
+        return restrictUntilLeave;
+    }
+
+    public void setRestrictUntilLeave(boolean restrictUntilLeave) {
+        this.restrictUntilLeave = restrictUntilLeave;
+    }
+
+    public boolean holdRestrictions() {
+        return holdOnAuth || mustChangePassword || restrictUntilLeave;
     }
 
     public boolean holdOnAuth() {

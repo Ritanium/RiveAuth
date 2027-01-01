@@ -40,10 +40,19 @@ public final class RestrictionListener {
             return;
         }
         PendingAuth pending = plugin.pending(player.getUniqueId());
-        if (pending == null || pending.authenticated()) {
+        if (pending == null) {
             return;
         }
-        if (AUTH_COMMANDS.contains(label) || plugin.runtime().configs().config().allowedCommands().contains(label)) {
+        if (pending.authenticated() && !pending.mustChangePassword()) {
+            return;
+        }
+        if (pending.authenticated() && pending.mustChangePassword()) {
+            if (label.equals("changepassword") || label.equals("changepass")
+                    || label.equals("logout") || label.equals("session")
+                    || plugin.runtime().configs().config().allowedCommands().contains(label)) {
+                return;
+            }
+        } else if (AUTH_COMMANDS.contains(label) || plugin.runtime().configs().config().allowedCommands().contains(label)) {
             return;
         }
         event.setResult(CommandExecuteEvent.CommandResult.denied());

@@ -11,7 +11,8 @@ public record AuthStatePayload(
         AccountType accountType,
         String username,
         long sessionExpiresAt,
-        String serverName
+        String serverName,
+        boolean holdRestrictions
 ) {
     public AuthStatePayload(
             boolean authenticated,
@@ -20,13 +21,24 @@ public record AuthStatePayload(
             String username,
             long sessionExpiresAt
     ) {
-        this(authenticated, registered, accountType, username, sessionExpiresAt, "");
+        this(authenticated, registered, accountType, username, sessionExpiresAt, "", false);
+    }
+
+    public AuthStatePayload(
+            boolean authenticated,
+            boolean registered,
+            AccountType accountType,
+            String username,
+            long sessionExpiresAt,
+            String serverName
+    ) {
+        this(authenticated, registered, accountType, username, sessionExpiresAt, serverName, false);
     }
 
     public byte[] encode() {
         byte[] name = username.getBytes(StandardCharsets.UTF_8);
         byte[] server = (serverName == null ? "" : serverName).getBytes(StandardCharsets.UTF_8);
-        ByteBuffer buffer = ByteBuffer.allocate(1 + 1 + 1 + 2 + name.length + 8 + 2 + server.length);
+        ByteBuffer buffer = ByteBuffer.allocate(1 + 1 + 1 + 2 + name.length + 8 + 2 + server.length + 1);
         buffer.put((byte) (authenticated ? 1 : 0));
         buffer.put((byte) (registered ? 1 : 0));
         buffer.put((byte) (accountType == null ? 0 : accountType.ordinal() + 1));
@@ -35,6 +47,7 @@ public record AuthStatePayload(
         buffer.putLong(sessionExpiresAt);
         buffer.putShort((short) server.length);
         buffer.put(server);
+        buffer.put((byte) (holdRestrictions ? 1 : 0));
         return buffer.array();
     }
 
@@ -57,13 +70,15 @@ public record AuthStatePayload(
                 serverName = new String(server, StandardCharsets.UTF_8);
             }
         }
+        boolean holdRestrictions = buffer.remaining() >= 1 && buffer.get() == 1;
         return new AuthStatePayload(
                 authenticated,
                 registered,
                 accountType,
                 new String(name, StandardCharsets.UTF_8),
                 expires,
-                serverName
+                serverName,
+                holdRestrictions
         );
     }
 }

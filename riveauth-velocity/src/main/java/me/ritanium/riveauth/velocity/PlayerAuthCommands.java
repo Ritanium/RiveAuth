@@ -99,6 +99,19 @@ public final class PlayerAuthCommands implements SimpleCommand {
                 .changePassword(player.getUsername(), args[0], args[1], args[2]);
         send(player, result.messageKey());
         if (result.success()) {
+            if (pending.mustChangePassword()) {
+                pending.setMustChangePassword(false);
+                pending.setHoldOnAuth(false);
+                plugin.runtime().repository().findByUsername(player.getUsername()).ifPresent(account -> {
+                    pending.authenticate(AuthOutcome.authenticated(account, result.sessionExpiresAt(), "password.changed"));
+                    plugin.runtime().markLive(player.getUniqueId(), new me.ritanium.riveauth.auth.AuthRuntime.LiveAuth(
+                            true, true, account.type(), player.getUsername(), pending.ip()));
+                });
+                plugin.messenger().sendAuthState(player);
+                plugin.proxy().getServer(plugin.runtime().configs().config().defaultServer())
+                        .ifPresent(server -> player.createConnectionRequest(server).fireAndForget());
+                return;
+            }
             pending.unauthenticate();
             plugin.messenger().sendAuthState(player);
         }
@@ -136,11 +149,27 @@ public final class PlayerAuthCommands implements SimpleCommand {
         pending.authenticate(AuthOutcome.authenticated(result.account(), result.sessionExpiresAt(), result.messageKey()));
         plugin.runtime().markLive(player.getUniqueId(), new me.ritanium.riveauth.auth.AuthRuntime.LiveAuth(
                 true, true, result.account().type(), player.getUsername(), pending.ip()));
+        boolean dedicated = dedicatedAuthServer();
+        if (dedicated) {
+            pending.setRestrictUntilLeave(true);
+        }
+        if (result.account() != null && result.account().mustChangePassword()) {
+            pending.setMustChangePassword(true);
+            pending.setHoldOnAuth(true);
+            plugin.messenger().sendAuthState(player);
+            return;
+        }
         plugin.messenger().sendAuthState(player);
         String destination = plugin.runtime().configs().config().defaultServer();
         plugin.proxy().getServer(destination)
                 .ifPresent(server -> player.createConnectionRequest(server).fireAndForget());
         plugin.messenger().sendSpawnCommand(player, "afterauth");
+    }
+
+    private boolean dedicatedAuthServer() {
+        String auth = plugin.runtime().configs().config().authServer();
+        String destination = plugin.runtime().configs().config().defaultServer();
+        return auth != null && destination != null && !auth.equalsIgnoreCase(destination);
     }
 
     private void send(Player player, String key) {
