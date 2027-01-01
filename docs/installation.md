@@ -7,7 +7,7 @@
 - Paper 26.4.1. The current API artifact is `26.4.1.build.94-beta`.
 - Optional MySQL or MariaDB for multi-server databases. SQLite is the default.
 
-RiveAuth 1.0.0 is built for this stack. Do not install it on older Paper or Velocity builds.
+RiveAuth 1.0.1 is built for this stack. Do not install it on older Paper or Velocity builds.
 
 ## Files
 
@@ -37,9 +37,9 @@ Velocity is the authentication authority. Paper never needs database credentials
 Minecraft cannot reliably tell a premium client from a cracked client that uses the same username on one hostname. RiveAuth therefore uses two addresses:
 
 - Default address, for example `play.example.com`: Velocity forces online-mode. The client must complete Mojang session authentication. Cracked clients are disconnected with the `premium.cracked-rejected` message.
-- Cracked address, default `cracked.localhost`: Velocity forces offline-mode. Point a real DNS name such as `cracked.example.com` at the same proxy and set `routing.cracked-hostname`.
+- Cracked address, default `cracked.localhost`: Velocity forces offline-mode. Point a real DNS name such as `cracked.example.com` at the same proxy and set `routing.cracked-hostname`. Premium clients that join this address are disconnected with `premium.cracked-hostname`.
 
-Premium-protected names are rejected on the cracked hostname. Failed premium authentication is never converted into cracked authentication.
+Premium-protected names used by cracked clients are rejected with `premium.protected`. Failed premium authentication is never converted into cracked authentication.
 
 ## After install
 

@@ -47,10 +47,10 @@ Even if offline fallback is enabled, a failed premium login is not converted int
 
 ## Messages
 
-All player-facing and admin command responses are MiniMessage strings in `messages.yml`. Defaults use HEX colours and gradients. Placeholders include `{player}`, `{username}`, `{uuid}`, `{server}`, `{time}`, `{remaining}`, `{attempts}`, `{discord}`, `{account_type}`, `{version}`, `{reason}`, `{prefix}`, `{page}`, `{pages}`, `{total}`, `{locked}`, `{ip}`, `{blocked}`, `{accounts}`, `{premium}`, `{cracked}`, `{sessions}`, `{conflicts}`, `{actor}`, `{action}` and `{details}`. User-controlled values are escaped before MiniMessage parsing.
+All player-facing and admin command responses are MiniMessage strings in `messages.yml`. Defaults use named colours, HEX colours and gradients. Placeholders include `{player}`, `{username}`, `{uuid}`, `{server}`, `{time}`, `{remaining}`, `{attempts}`, `{discord}`, `{account_type}`, `{version}`, `{reason}`, `{prefix}`, `{page}`, `{pages}`, `{total}`, `{locked}`, `{ip}`, `{blocked}`, `{accounts}`, `{premium}`, `{cracked}`, `{sessions}`, `{conflicts}`, `{actor}`, `{action}` and `{details}`. User-controlled values are escaped before MiniMessage parsing.
 
 Command syntax such as `/login <password>` is written as literal text in the default messages.
 
 On startup and `/ra reload`, RiveAuth adds missing message keys. If a value still matches the previous shipped default, it is replaced with the new default. Custom edits are kept. Obsolete keys such as the old player help text are removed only when they still match the previous default.
 
-`premium.cracked-rejected` is the multi-line kick shown when a cracked or offline client tries the premium hostname. Edit those lines in `messages.yml`. `{discord}` is filled from `general.discord`. MiniMessage tags and HEX colours work on each line. `<pink>` is accepted as Minecraft pink (`light_purple`).
+`premium.cracked-rejected` is the multi-line kick shown when a cracked or offline client tries the premium hostname. `premium.cracked-hostname` is the multi-line kick shown when a premium client tries the cracked hostname. `premium.protected` remains the kick for a cracked client that uses a reserved premium username. Edit those lines in `messages.yml`. `{discord}` is filled from `general.discord`. MiniMessage tags and HEX colours work on each line. `<pink>` is accepted as Minecraft pink (`light_purple`).

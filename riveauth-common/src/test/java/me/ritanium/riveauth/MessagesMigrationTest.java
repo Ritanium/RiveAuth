@@ -6,6 +6,8 @@ import me.ritanium.riveauth.log.JulLogger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -47,7 +49,7 @@ class MessagesMigrationTest {
 
         assertEquals("<gold>CustomPrefix</gold>", String.valueOf(updated.get("prefix")));
         Map<String, Object> login = YamlFiles.asMap(updated.get("login"));
-        assertEquals("{prefix} <#FBBF24>Please log in with <#FFFFFF>/login [password]", String.valueOf(login.get("required")));
+        assertEquals("{prefix} <red>Please log in using /login <password>", String.valueOf(login.get("required")));
         assertEquals("<green>My custom login success", String.valueOf(login.get("success")));
         assertFalse(updated.containsKey("help") && YamlFiles.asMap(updated.get("help")).containsKey("player"));
         Object stats = YamlFiles.asMap(updated.get("admin")).get("stats");
@@ -59,6 +61,39 @@ class MessagesMigrationTest {
         List<?> reject = (List<?>) premium.get("cracked-rejected");
         assertEquals("<gold><b>RiveMC</b></gold>", String.valueOf(reject.getFirst()));
         assertTrue(reject.stream().anyMatch(line -> String.valueOf(line).contains("{discord}")));
+        assertTrue(premium.get("cracked-hostname") instanceof List<?>);
+        List<?> hostname = (List<?>) premium.get("cracked-hostname");
+        assertEquals("<red>Premium accounts cannot join the cracked server.", String.valueOf(hostname.get(2)));
+        assertEquals(4, ((Number) updated.get("messages-revision")).intValue());
+    }
+
+    @Test
+    void previousShippedDefaultsAreReplacedAndCustomEditsAreKept() throws Exception {
+        Path messages = dataDir.resolve("messages.yml");
+        String previous;
+        try (InputStream in = MessagesMigrationTest.class.getResourceAsStream("/messages-v3.yml")) {
+            previous = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        Files.writeString(messages, previous
+                .replace("prefix: \"<gradient:#6366F1:#22D3EE><bold>RiveAuth</bold></gradient>\"",
+                        "prefix: \"<gold>CustomPrefix</gold>\"")
+                .replace("success: \"{prefix} <#34D399>You are now logged in.\"",
+                        "success: \"<green>My custom login success\""));
+
+        ConfigService configs = new ConfigService(dataDir, new JulLogger(Logger.getLogger("test"), false));
+        configs.load();
+        Map<String, Object> updated = YamlFiles.load(messages);
+
+        assertEquals("<gold>CustomPrefix</gold>", String.valueOf(updated.get("prefix")));
+        Map<String, Object> login = YamlFiles.asMap(updated.get("login"));
+        assertEquals("{prefix} <red>Please log in using /login <password>", String.valueOf(login.get("required")));
+        assertEquals("<green>My custom login success", String.valueOf(login.get("success")));
+        Map<String, Object> premium = YamlFiles.asMap(updated.get("premium"));
+        List<?> hostname = (List<?>) premium.get("cracked-hostname");
+        assertTrue(hostname.stream().anyMatch(line -> String.valueOf(line).contains("{discord}")));
+        List<?> protectedKick = (List<?>) premium.get("protected");
+        assertTrue(protectedKick.stream().anyMatch(line -> String.valueOf(line).contains("registered in our databases")));
+        assertEquals(4, ((Number) updated.get("messages-revision")).intValue());
     }
 
     @Test

@@ -6,6 +6,8 @@ A Minecraft client sends a username before the proxy can know whether that clien
 
 When a cracked or offline client joins the premium hostname, RiveAuth denies the login before the Mojang handshake. The player sees `premium.cracked-rejected` from `messages.yml` instead of the vanilla Invalid session screen. `{discord}` is replaced from `general.discord` in `config.yml`.
 
+When a premium Minecraft client joins the cracked hostname, RiveAuth denies the login with `premium.cracked-hostname`. That kick is separate from `premium.protected`, which still applies when a cracked client tries to use a reserved premium username. `{discord}` is replaced from `general.discord`.
+
 A username lookup or a client-supplied UUID is never treated as proof of premium ownership.
 
 ## Premium first
@@ -32,10 +34,12 @@ If the legitimate premium owner later authenticates with that username, RiveAuth
 
 Once a verified premium player has reserved a username:
 
-- offline authentication is refused
+- offline authentication is refused with `premium.protected`
 - registration is refused
 - password login is refused
 - cracked sessions cannot bypass the reservation
+
+A premium client that joins the cracked hostname is refused with `premium.cracked-hostname`, including when the username is not reserved.
 
 ## Sessions
 

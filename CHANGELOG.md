@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 - 2027-01-01
+
+- Kick premium Minecraft clients that join the cracked hostname with `premium.cracked-hostname`. `{discord}` is filled from `general.discord`.
+- Keep `premium.protected` for cracked clients that try to use a reserved premium username.
+- Replace shipped `messages.yml` defaults and migrate unchanged values from earlier defaults without wiping custom edits.
+- Add missing message keys, including `premium.cracked-hostname`, on startup and `/ra reload`.
+
 ## 1.0.0 - 2026-12-31
 
 - Show a customizable `premium.cracked-rejected` kick when a cracked client joins the premium hostname, instead of the vanilla Invalid session text.

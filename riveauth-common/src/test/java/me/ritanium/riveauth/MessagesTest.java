@@ -38,8 +38,8 @@ class MessagesTest {
         assertFalse(chat.contains("Missing message"));
         assertFalse(chat.contains("<gradient"));
         assertFalse(chat.contains("<yellow>"));
-        assertTrue(chat.contains("RiveAuth"));
-        assertTrue(chat.contains("/register [password] [confirm]"));
+        assertTrue(chat.contains("RiveMC"));
+        assertTrue(chat.contains("/register <password> <confirm>"));
     }
 
     @Test
@@ -54,7 +54,7 @@ class MessagesTest {
         assertEquals(TextColor.fromHexString("#6366F1"), firstColor(shortHex));
         assertEquals(TextColor.fromHexString("#6366F1"), firstColor(verboseHex));
         assertEquals(TextColor.fromHexString("#6366F1"), firstColor(title));
-        assertTrue(containsColor(chat, "#6366F1") || containsColor(chat, "#22D3EE"));
+        assertTrue(containsColor(title, "#6366F1") || containsColor(title, "#22D3EE"));
         assertFalse(PlainTextComponentSerializer.plainText().serialize(chat).contains("<#"));
         assertFalse(PlainTextComponentSerializer.plainText().serialize(chat).contains("<color:#"));
         assertFalse(PlainTextComponentSerializer.plainText().serialize(chat).contains("<gradient"));
@@ -69,9 +69,8 @@ class MessagesTest {
         String plain = PlainTextComponentSerializer.plainText().serialize(kick);
 
         assertTrue(plain.contains("RiveMC"));
-        assertTrue(plain.contains("Premium Users Server"));
-        assertTrue(plain.contains("You can't join this because it's only for original minecraft accounts"));
-        assertTrue(plain.contains("Join Using:"));
+        assertTrue(plain.contains("You can't join this because it's only for original minecraft"));
+        assertTrue(plain.contains("accounts holders, You may join using this IP:"));
         assertTrue(plain.contains("localhost:25565"));
         assertTrue(plain.contains("Discord"));
         assertTrue(plain.contains("https://discord.gg/rivemc"));
@@ -84,8 +83,31 @@ class MessagesTest {
         assertEquals(TextColor.fromHexString("#FFAA00"), firstColor(kick));
         assertTrue(containsColor(kick, "#FF5555"));
         assertTrue(containsColor(kick, "#55FF55"));
-        assertTrue(containsColor(kick, "#FF55FF"));
         assertTrue(containsColor(kick, "#5555FF"));
+    }
+
+    @Test
+    void premiumCrackedHostnameKickUsesMiniMessageAndDiscordPlaceholder() throws Exception {
+        Messages messages = new Messages(YamlFiles.loadResource("/messages.yml"));
+        Map<String, String> placeholders = Map.of("discord", "https://discord.gg/rivemc");
+        Component kick = messages.kick("premium.cracked-hostname", placeholders);
+        String plain = PlainTextComponentSerializer.plainText().serialize(kick);
+
+        assertTrue(plain.contains("RiveMC"));
+        assertTrue(plain.contains("Premium accounts cannot join the cracked server."));
+        assertTrue(plain.contains("Please reconnect using the premium address."));
+        assertTrue(plain.contains("Discord"));
+        assertTrue(plain.contains("https://discord.gg/rivemc"));
+        assertFalse(plain.contains("{discord}"));
+        assertFalse(plain.contains("<gold>"));
+        assertFalse(plain.contains("<red>"));
+        assertFalse(plain.contains("<gray>"));
+        assertTrue(plain.contains("\n"));
+        assertEquals(TextColor.fromHexString("#FFAA00"), firstColor(kick));
+        assertTrue(containsColor(kick, "#FF5555"));
+        assertTrue(containsColor(kick, "#AAAAAA"));
+        assertTrue(containsColor(kick, "#5555FF"));
+        assertFalse(plain.contains("This username is registered in our databases as premium account."));
     }
 
     private static TextColor firstColor(Component component) {

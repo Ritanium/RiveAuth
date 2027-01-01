@@ -13,6 +13,11 @@ import java.util.Map;
 import java.util.Objects;
 
 public final class ConfigService {
+    private static final String[] PREVIOUS_MESSAGES = {
+            "/messages-v1.yml",
+            "/messages-v3.yml"
+    };
+
     private final Path dataDirectory;
     private final RiveLogger logger;
     private RiveConfig config;
@@ -84,20 +89,23 @@ public final class ConfigService {
 
     private void mergeMissingMessages(Path messagesPath) throws IOException {
         Map<String, Object> defaults = YamlFiles.loadResource("/messages.yml");
-        Map<String, Object> previous = loadPreviousMessages();
         Map<String, Object> current = YamlFiles.load(messagesPath);
-        boolean changed = migrate(previous, defaults, current);
+        boolean changed = false;
+        for (String previousResource : PREVIOUS_MESSAGES) {
+            Map<String, Object> previous = loadPreviousMessages(previousResource);
+            changed |= migrate(previous, defaults, current);
+            changed |= removeObsoleteDefaults(previous, defaults, current);
+        }
         changed |= merge(defaults, current);
-        changed |= removeObsoleteDefaults(previous, defaults, current);
         if (changed) {
             YamlFiles.save(messagesPath, current);
             logger.info("Updated messages.yml with new defaults while keeping custom edits.");
         }
     }
 
-    private static Map<String, Object> loadPreviousMessages() {
+    private static Map<String, Object> loadPreviousMessages(String resource) {
         try {
-            return YamlFiles.loadResource("/messages-v1.yml");
+            return YamlFiles.loadResource(resource);
         } catch (IOException ex) {
             return Map.of();
         }

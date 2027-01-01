@@ -17,6 +17,10 @@ That is expected. The default hostname forces premium authentication. Give crack
 
 A cracked client on the premium hostname is disconnected with `premium.cracked-rejected` from `messages.yml`. That replaces the vanilla Invalid session text. Clients older than 1.20.2 may omit the login UUID, and a cracked client that sends a version 4 UUID can still fail Mojang authentication with the vanilla session error.
 
+## Premium players cannot join the cracked address
+
+That is expected. A premium client on the cracked hostname is disconnected with `premium.cracked-hostname`. Ask the player to reconnect with the premium address. A cracked client that uses a reserved premium username still sees `premium.protected`.
+
 ## Premium players are kicked with an ownership conflict
 
 A cracked account already registered that name. Resolve it with `/ra conflict resolve`. Do not delete data until staff have chosen keep, rename, release, reserve or deny.

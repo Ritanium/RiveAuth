@@ -76,6 +76,10 @@ class AuthServiceTest {
         PreLoginDecision cracked = auth.decidePreLogin("Ritanium", "cracked.localhost", "10.0.0.2");
         assertEquals(PreLoginDecision.Mode.DENY, cracked.mode());
         assertEquals("premium.protected", cracked.messageKey());
+
+        PreLoginDecision premiumOnCracked = auth.decidePreLogin("Ritanium", "cracked.localhost", "10.0.0.2", premium);
+        assertEquals(PreLoginDecision.Mode.DENY, premiumOnCracked.mode());
+        assertEquals("premium.cracked-hostname", premiumOnCracked.messageKey());
     }
 
     @Test
@@ -126,6 +130,10 @@ class AuthServiceTest {
 
         PreLoginDecision crackedHost = auth.decidePreLogin("Steve", "cracked.localhost", "1.1.1.1", offline);
         assertEquals(PreLoginDecision.Mode.FORCE_OFFLINE, crackedHost.mode());
+
+        PreLoginDecision premiumOnCracked = auth.decidePreLogin("Steve", "cracked.localhost", "1.1.1.1", premium);
+        assertEquals(PreLoginDecision.Mode.DENY, premiumOnCracked.mode());
+        assertEquals("premium.cracked-hostname", premiumOnCracked.messageKey());
 
         auth.completePremiumLogin("Alex", UUID.randomUUID(), "127.0.0.1");
         PreLoginDecision reservedOffline = auth.decidePreLogin("Alex", "play.example.com", "1.1.1.1",
@@ -183,6 +191,7 @@ class AuthServiceTest {
         assertTrue(repository.isReserved("alex"));
         PreLoginDecision decision = auth.decidePreLogin("aLeX", "cracked.localhost", "9.9.9.9");
         assertEquals(PreLoginDecision.Mode.DENY, decision.mode());
+        assertEquals("premium.protected", decision.messageKey());
     }
 
     @Test

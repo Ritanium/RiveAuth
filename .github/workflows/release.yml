@@ -18,10 +18,19 @@ jobs:
           java-version: 25
       - name: Build and test
         run: ./gradlew buildPluginJars test --no-daemon
+      - name: Prepare release notes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          text = Path("CHANGELOG.md").read_text()
+          sections = text.split("\n## ")
+          latest = sections[1] if len(sections) > 1 else text
+          Path("release-notes.md").write_text("## " + latest.strip() + "\n")
+          PY
       - name: Create GitHub release
         uses: softprops/action-gh-release@v3
         with:
           files: |
             build/libs/RiveAuth-Velocity.jar
             build/libs/RiveAuth-Paper.jar
-          generate_release_notes: true
+          body_path: release-notes.md

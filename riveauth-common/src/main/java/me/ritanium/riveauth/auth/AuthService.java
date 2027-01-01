@@ -74,6 +74,9 @@ public final class AuthService {
             if (account.isPresent() && account.get().locked()) {
                 return PreLoginDecision.deny("error.locked");
             }
+            if (crackedHost && looksPremiumClient(username, clientUuid)) {
+                return PreLoginDecision.deny("premium.cracked-hostname");
+            }
             if (reserved) {
                 if (crackedHost) {
                     return PreLoginDecision.deny("premium.protected");
@@ -110,6 +113,14 @@ public final class AuthService {
             return PreLoginDecision.deny("premium.cracked-rejected");
         }
         return PreLoginDecision.online();
+    }
+
+    /**
+     * Minecraft 1.20.2+ premium clients send a version 4 UUID. Offline clients
+     * send a version 3 identity. A missing UUID cannot be classified as premium.
+     */
+    private static boolean looksPremiumClient(String username, UUID clientUuid) {
+        return clientUuid != null && !OfflineUuids.looksOffline(username, clientUuid);
     }
 
     public AuthOutcome completePremiumLogin(String username, UUID premiumUuid, String ip) {
