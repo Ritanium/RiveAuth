@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.5 - 2027-01-01
+
+- Resolve `{displayname}` from RiveCore `RankService.presentation` and `cachedPresentation`, using `RiveAPI.serverContext()`. Hidden staff ranks and `ChatService.appearance()` are not used.
+- Look up premium accounts by the verified premium UUID and cracked accounts by the stored offline UUID. A candidate UUID that happens to return a prefix is ignored.
+- Replace a cached prefixed name when RiveCore reports a demotion or an empty prefix.
+- Give display-name plugin messages request ids and lookup status. Late, unmatched, or unauthorized replies are ignored. Concurrent lookups no longer overwrite each other.
+- Stop blocking Velocity with `future.get`. If no player is connected to a backend, plugin messaging cannot query RiveCore and `{displayname}` falls back to the escaped username.
+
 ## 1.0.4 - 2027-01-01
 
 - Fix `{displayname}` for another player so Velocity loads that player's RiveCore rank prefix, including when the target is online on another backend or offline and RiveCore can still resolve the UUID or username.

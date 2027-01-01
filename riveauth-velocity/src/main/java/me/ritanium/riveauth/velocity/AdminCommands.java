@@ -873,23 +873,19 @@ public final class AdminCommands implements SimpleCommand {
         values.putAll(extra);
         String requested = extra.get("username");
         if (requested != null && !requested.isBlank()) {
-            java.util.List<UUID> accountIds = plugin.runtime().repository().findByUsername(requested)
-                    .map(account -> {
-                        java.util.List<UUID> ids = new java.util.ArrayList<>();
-                        if (account.premiumUuid() != null) {
-                            ids.add(account.premiumUuid());
-                        }
-                        if (account.offlineUuid() != null) {
-                            ids.add(account.offlineUuid());
-                        }
-                        return ids;
-                    })
-                    .orElse(java.util.List.of());
-            me.ritanium.riveauth.util.SubjectPlaceholders.applyRequestedPlayer(
-                    values,
-                    requested,
-                    plugin.resolveDisplayName(requested, accountIds, source)
-            );
+            plugin.resolveDisplayNameAsync(requested).whenComplete((displayName, error) -> {
+                try {
+                    me.ritanium.riveauth.util.SubjectPlaceholders.applyRequestedPlayer(
+                            values,
+                            requested,
+                            error != null ? me.ritanium.riveauth.util.DisplayNames.fallback(requested) : displayName
+                    );
+                    source.sendMessage(plugin.runtime().configs().messages().kick(key, values));
+                } catch (RuntimeException ex) {
+                    plugin.logger().debug("Unable to send admin reply for " + requested);
+                }
+            });
+            return;
         }
         source.sendMessage(plugin.runtime().configs().messages().kick(key, values));
     }

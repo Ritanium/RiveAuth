@@ -8,52 +8,92 @@ public final class DisplayNamePayload {
     private DisplayNamePayload() {
     }
 
-    public static byte[] encode(String displayName) {
-        return encodeString(displayName);
+    public static byte[] encodeRequest(UUID requestId) {
+        if (requestId == null) {
+            throw new IllegalArgumentException("display request id is required");
+        }
+        ByteBuffer buffer = ByteBuffer.allocate(16);
+        putUuid(buffer, requestId);
+        return buffer.array();
     }
 
-    public static String decode(byte[] payload) {
-        return decodeString(payload);
+    public static UUID decodeRequest(byte[] payload) {
+        if (payload == null || payload.length != 16) {
+            return null;
+        }
+        return uuid(ByteBuffer.wrap(payload));
     }
 
-    public static byte[] encodeLookup(UUID playerId, String username) {
+    public static byte[] encodeName(UUID requestId, String displayName, byte status) {
+        byte[] name = encodeString(displayName);
+        ByteBuffer buffer = ByteBuffer.allocate(16 + 1 + name.length);
+        putUuid(buffer, requestId);
+        buffer.put(status);
+        buffer.put(name);
+        return buffer.array();
+    }
+
+    public static Name decodeName(byte[] payload) {
+        if (payload == null || payload.length < 19) {
+            return null;
+        }
+        ByteBuffer buffer = ByteBuffer.wrap(payload);
+        UUID requestId = uuid(buffer);
+        byte status = buffer.get();
+        if (!DisplayNameStatus.known(status)) {
+            return null;
+        }
+        byte[] rest = new byte[buffer.remaining()];
+        buffer.get(rest);
+        return new Name(requestId, decodeString(rest), status);
+    }
+
+    public static byte[] encodeLookup(UUID requestId, UUID playerId, String username) {
         byte[] name = encodeString(username);
-        ByteBuffer buffer = ByteBuffer.allocate(16 + name.length);
-        buffer.putLong(playerId.getMostSignificantBits());
-        buffer.putLong(playerId.getLeastSignificantBits());
+        ByteBuffer buffer = ByteBuffer.allocate(32 + name.length);
+        putUuid(buffer, requestId);
+        putUuid(buffer, playerId);
         buffer.put(name);
         return buffer.array();
     }
 
     public static Lookup decodeLookup(byte[] payload) {
-        if (payload == null || payload.length < 18) {
+        if (payload == null || payload.length < 34) {
             return null;
         }
         ByteBuffer buffer = ByteBuffer.wrap(payload);
-        UUID playerId = new UUID(buffer.getLong(), buffer.getLong());
+        UUID requestId = uuid(buffer);
+        UUID playerId = uuid(buffer);
         byte[] rest = new byte[buffer.remaining()];
         buffer.get(rest);
         String username = decodeString(rest);
         if (username.isBlank()) {
             return null;
         }
-        return new Lookup(playerId, username);
+        return new Lookup(requestId, playerId, username);
     }
 
-    public static byte[] encodeSubject(String username, String displayName) {
+    public static byte[] encodeSubject(UUID requestId, String username, String displayName, byte status) {
         byte[] name = encodeString(username);
         byte[] display = encodeString(displayName);
-        ByteBuffer buffer = ByteBuffer.allocate(name.length + display.length);
+        ByteBuffer buffer = ByteBuffer.allocate(16 + 1 + name.length + display.length);
+        putUuid(buffer, requestId);
+        buffer.put(status);
         buffer.put(name);
         buffer.put(display);
         return buffer.array();
     }
 
     public static Subject decodeSubject(byte[] payload) {
-        if (payload == null || payload.length < 4) {
+        if (payload == null || payload.length < 21) {
             return null;
         }
         ByteBuffer buffer = ByteBuffer.wrap(payload);
+        UUID requestId = uuid(buffer);
+        byte status = buffer.get();
+        if (!DisplayNameStatus.known(status) || buffer.remaining() < 2) {
+            return null;
+        }
         int nameLength = Short.toUnsignedInt(buffer.getShort());
         if (nameLength < 0 || nameLength > buffer.remaining() || nameLength > 16) {
             return null;
@@ -67,7 +107,7 @@ public final class DisplayNamePayload {
         if (username.isBlank()) {
             return null;
         }
-        return new Subject(username, displayName);
+        return new Subject(requestId, username, displayName, status);
     }
 
     private static byte[] encodeString(String value) {
@@ -95,9 +135,24 @@ public final class DisplayNamePayload {
         return new String(value, StandardCharsets.UTF_8);
     }
 
-    public record Lookup(UUID playerId, String username) {
+    private static void putUuid(ByteBuffer buffer, UUID id) {
+        if (id == null) {
+            throw new IllegalArgumentException("uuid is required");
+        }
+        buffer.putLong(id.getMostSignificantBits());
+        buffer.putLong(id.getLeastSignificantBits());
     }
 
-    public record Subject(String username, String displayName) {
+    private static UUID uuid(ByteBuffer buffer) {
+        return new UUID(buffer.getLong(), buffer.getLong());
+    }
+
+    public record Name(UUID requestId, String displayName, byte status) {
+    }
+
+    public record Lookup(UUID requestId, UUID playerId, String username) {
+    }
+
+    public record Subject(UUID requestId, String username, String displayName, byte status) {
     }
 }

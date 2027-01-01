@@ -8,18 +8,26 @@ import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
+import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import me.ritanium.riveauth.RiveAuthVersion;
 import me.ritanium.riveauth.auth.AuthRuntime;
+import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.network.DisplayLookups;
+import me.ritanium.riveauth.network.DisplayNameStatus;
+import me.ritanium.riveauth.util.DisplayNameIdentity;
+import me.ritanium.riveauth.util.DisplayNames;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,7 +48,7 @@ public final class RiveAuthVelocityPlugin {
     private final Map<UUID, String> displayNames = new ConcurrentHashMap<>();
     private final Map<String, UUID> displayNameIndex = new ConcurrentHashMap<>();
     private final Map<String, String> subjectDisplayNames = new ConcurrentHashMap<>();
-    private final Map<String, PendingLookup> pendingLookups = new ConcurrentHashMap<>();
+    private final DisplayLookups displayLookups = new DisplayLookups();
 
     private AuthRuntime runtime;
     private BackendMessenger messenger;
@@ -142,8 +150,22 @@ public final class RiveAuthVelocityPlugin {
         if (username != null && !username.isBlank()) {
             String key = username.toLowerCase(java.util.Locale.ROOT);
             displayNameIndex.put(key, id);
-            rememberSubjectDisplayName(username, displayName);
+            subjectDisplayNames.put(key, displayName);
         }
+    }
+
+    public boolean completeDisplayLookup(
+            UUID requestId,
+            UUID connectionId,
+            String username,
+            String displayName,
+            byte status
+    ) {
+        boolean accepted = displayLookups.complete(requestId, connectionId, username, displayName, status);
+        if (accepted && status == DisplayNameStatus.RESOLVED && username != null) {
+            rememberSubjectDisplayName(username, DisplayNames.resolved(displayName, username));
+        }
+        return accepted;
     }
 
     public void rememberSubjectDisplayName(String username, String displayName) {
@@ -151,82 +173,70 @@ public final class RiveAuthVelocityPlugin {
             return;
         }
         String key = username.toLowerCase(java.util.Locale.ROOT);
-        String existing = subjectDisplayNames.get(key);
-        if (me.ritanium.riveauth.util.DisplayNames.hasPrefix(displayName, username)
-                || !me.ritanium.riveauth.util.DisplayNames.hasPrefix(existing, username)) {
-            subjectDisplayNames.put(key, displayName);
-        }
+        subjectDisplayNames.put(key, displayName);
         proxy.getPlayer(username).ifPresent(player -> {
-            String current = displayNames.get(player.getUniqueId());
-            if (me.ritanium.riveauth.util.DisplayNames.hasPrefix(displayName, username)
-                    || !me.ritanium.riveauth.util.DisplayNames.hasPrefix(current, username)) {
-                displayNames.put(player.getUniqueId(), displayName);
-                displayNameIndex.put(key, player.getUniqueId());
-            }
+            displayNames.put(player.getUniqueId(), displayName);
+            displayNameIndex.put(key, player.getUniqueId());
         });
-        completeLookup(key, displayName);
     }
 
     public String displayName(String username) {
-        return resolveDisplayName(username, List.of(), null);
-    }
-
-    public String resolveDisplayName(
-            String username,
-            List<UUID> accountIds,
-            com.velocitypowered.api.command.CommandSource requester
-    ) {
         if (username == null || username.isBlank() || "CONSOLE".equals(username)) {
             return username == null ? "" : username;
         }
-        String key = username.toLowerCase(java.util.Locale.ROOT);
-        String cached = cachedPrefixedDisplayName(key, username);
-        if (cached != null) {
-            return cached;
+        String cached = cachedDisplayNameOrNull(username.toLowerCase(java.util.Locale.ROOT), username);
+        return DisplayNames.resolved(cached, username);
+    }
+
+    public CompletableFuture<String> resolveDisplayNameAsync(String username) {
+        CompletableFuture<String> result = new CompletableFuture<>();
+        if (username == null || username.isBlank() || "CONSOLE".equals(username)) {
+            result.complete(username == null ? "" : username);
+            return result;
         }
-        List<UUID> targetIds = lookupIds(username, accountIds);
-        List<com.velocitypowered.api.proxy.Player> connections = lookupConnections(username, requester);
-        if (!connections.isEmpty() && !targetIds.isEmpty() && messenger != null) {
-            PendingLookup pending = new PendingLookup(username, connections.size() * targetIds.size());
-            pendingLookups.put(key, pending);
-            for (com.velocitypowered.api.proxy.Player connection : connections) {
-                for (UUID targetId : targetIds) {
-                    messenger.requestDisplayLookup(connection, targetId, username);
-                }
-            }
+        runAsync(() -> {
             try {
-                String resolved = pending.future.get(2, java.util.concurrent.TimeUnit.SECONDS);
-                if (me.ritanium.riveauth.util.DisplayNames.hasPrefix(resolved, username)) {
-                    return resolved;
-                }
-            } catch (Exception ignored) {
-                pendingLookups.remove(key, pending);
+                startLookup(username).whenComplete((value, error) -> {
+                    if (error != null || value == null || value.isBlank()) {
+                        result.complete(DisplayNames.fallback(username));
+                    } else {
+                        result.complete(value);
+                    }
+                });
+            } catch (Throwable ex) {
+                logger.debug("Display name lookup failed for " + username);
+                result.complete(DisplayNames.fallback(username));
             }
-        }
-        String fallbackCache = cachedDisplayNameOrNull(key, username);
-        return me.ritanium.riveauth.util.DisplayNames.preferPrefixed(fallbackCache, username);
+        });
+        return result;
     }
 
-    private List<UUID> lookupIds(String username, List<UUID> accountIds) {
-        Set<UUID> ids = new LinkedHashSet<>();
-        proxy.getPlayer(username).ifPresent(player -> ids.add(player.getUniqueId()));
-        UUID indexed = displayNameIndex.get(username.toLowerCase(java.util.Locale.ROOT));
-        if (indexed != null) {
-            ids.add(indexed);
-        }
-        if (accountIds != null) {
-            for (UUID id : accountIds) {
-                if (id != null) {
-                    ids.add(id);
-                }
+    private CompletableFuture<String> startLookup(String username) {
+        String fallback = DisplayNames.fallback(username);
+        Optional<AccountRecord> account = Optional.empty();
+        try {
+            if (runtime != null) {
+                account = runtime.repository().findByUsername(username);
             }
+        } catch (RuntimeException ex) {
+            logger.debug("Display name account lookup failed for " + username);
         }
-        return List.copyOf(ids);
-    }
-
-    private String cachedPrefixedDisplayName(String key, String username) {
-        String cached = cachedDisplayNameOrNull(key, username);
-        return me.ritanium.riveauth.util.DisplayNames.hasPrefix(cached, username) ? cached : null;
+        UUID onlineUuid = proxy.getPlayer(username).map(Player::getUniqueId).orElse(null);
+        Optional<UUID> targetId = DisplayNameIdentity.persistentUuid(account.orElse(null), onlineUuid);
+        List<Player> connections = lookupConnections();
+        if (targetId.isEmpty() || connections.isEmpty() || messenger == null) {
+            return CompletableFuture.completedFuture(fallback);
+        }
+        DisplayLookups.Pending lookup = displayLookups.begin(
+                username, targetId.get(), connections.getFirst().getUniqueId(), connections.size());
+        for (Player connection : connections) {
+            lookup.expect(connection.getUniqueId());
+            messenger.requestDisplayLookup(connection, lookup.requestId(), targetId.get(), username);
+        }
+        proxy.getScheduler().buildTask(this, () -> displayLookups.timeout(lookup.requestId(), fallback))
+                .delay(Duration.ofSeconds(2))
+                .schedule();
+        return lookup.future();
     }
 
     private String cachedDisplayNameOrNull(String key, String username) {
@@ -236,7 +246,7 @@ public final class RiveAuthVelocityPlugin {
         }
         UUID id = displayNameIndex.get(key);
         if (id == null) {
-            id = proxy.getPlayer(username).map(player -> player.getUniqueId()).orElse(null);
+            id = proxy.getPlayer(username).map(Player::getUniqueId).orElse(null);
         }
         if (id != null) {
             String cached = displayNames.get(id);
@@ -247,49 +257,12 @@ public final class RiveAuthVelocityPlugin {
         return null;
     }
 
-    private List<com.velocitypowered.api.proxy.Player> lookupConnections(
-            String username,
-            com.velocitypowered.api.command.CommandSource requester
-    ) {
-        Map<String, com.velocitypowered.api.proxy.Player> byServer = new java.util.LinkedHashMap<>();
-        proxy.getPlayer(username)
-                .filter(player -> player.getCurrentServer().isPresent())
-                .ifPresent(player -> byServer.put(player.getCurrentServer().get().getServerInfo().getName(), player));
-        if (requester instanceof com.velocitypowered.api.proxy.Player player
-                && player.getCurrentServer().isPresent()) {
-            byServer.putIfAbsent(player.getCurrentServer().get().getServerInfo().getName(), player);
-        }
-        for (com.velocitypowered.api.proxy.Player player : proxy.getAllPlayers()) {
+    private List<Player> lookupConnections() {
+        Map<String, Player> byServer = new LinkedHashMap<>();
+        for (Player player : proxy.getAllPlayers()) {
             player.getCurrentServer().ifPresent(connection ->
                     byServer.putIfAbsent(connection.getServerInfo().getName(), player));
         }
         return new ArrayList<>(byServer.values());
-    }
-
-    private void completeLookup(String key, String displayName) {
-        PendingLookup pending = pendingLookups.get(key);
-        if (pending == null) {
-            return;
-        }
-        if (me.ritanium.riveauth.util.DisplayNames.hasPrefix(displayName, pending.username)) {
-            pendingLookups.remove(key, pending);
-            pending.future.complete(displayName);
-            return;
-        }
-        if (pending.remaining.decrementAndGet() <= 0) {
-            pendingLookups.remove(key, pending);
-            pending.future.complete(displayName);
-        }
-    }
-
-    private static final class PendingLookup {
-        private final String username;
-        private final java.util.concurrent.CompletableFuture<String> future = new java.util.concurrent.CompletableFuture<>();
-        private final java.util.concurrent.atomic.AtomicInteger remaining;
-
-        private PendingLookup(String username, int expected) {
-            this.username = username;
-            this.remaining = new java.util.concurrent.atomic.AtomicInteger(Math.max(1, expected));
-        }
     }
 }

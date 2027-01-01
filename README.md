@@ -6,7 +6,7 @@ RiveAuth is a production authentication plugin for Velocity networks with Paper 
 - Paper API: 26.4.1.build.94-beta
 - Velocity: 4.4.1
 - Java: 25
-- Version: 1.0.4
+- Version: 1.0.5
 - Author: R1tanium (`me.ritanium`)
 
 ## Features
@@ -57,4 +57,4 @@ Artifacts:
 
 ## Limitations
 
-Premium and cracked clients that share a username cannot be distinguished on one hostname. Failed premium authentication is never converted into cracked login. IP sessions are weaker than password or premium authentication on shared networks. This release supports one Velocity proxy.
+Premium and cracked clients that share a username cannot be distinguished on one hostname. Failed premium authentication is never converted into cracked login. IP sessions are weaker than password or premium authentication on shared networks. This release supports one Velocity proxy. Velocity has no RiveCore API. `{displayname}` lookups need at least one player connected to a Paper backend so the proxy can send a plugin message. If the network is empty, `{displayname}` is the escaped username.

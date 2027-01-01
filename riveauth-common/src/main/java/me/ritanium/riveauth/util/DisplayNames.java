@@ -6,6 +6,7 @@ import java.util.regex.Pattern;
 /**
  * Builds the {@code {displayname}} value: rank prefix, then the visible name.
  * Prefix templates may contain MiniMessage or legacy {@code &} codes. The name is escaped.
+ * An empty prefix is a valid resolved value and replaces any earlier prefixed name.
  */
 public final class DisplayNames {
     private static final Pattern LEGACY = Pattern.compile("(?i)&([0-9a-fk-or])");
@@ -43,11 +44,11 @@ public final class DisplayNames {
         return !displayName.equals(raw) && !displayName.equals(fallback(raw));
     }
 
-    public static String preferPrefixed(String candidate, String username) {
-        if (hasPrefix(candidate, username)) {
-            return candidate;
+    public static String resolved(String candidate, String username) {
+        if (candidate == null || candidate.isBlank()) {
+            return fallback(username);
         }
-        return fallback(username);
+        return candidate;
     }
 
     static String markup(String source) {

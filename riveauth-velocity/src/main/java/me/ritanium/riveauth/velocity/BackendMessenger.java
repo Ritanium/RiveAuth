@@ -34,18 +34,29 @@ public final class BackendMessenger {
     }
 
     public void requestDisplayName(Player player) {
-        byte[] signed = plugin.runtime().crypto().sign(MessageTypes.DISPLAY_REQUEST, player.getUniqueId(), new byte[]{1});
+        requestDisplayName(player, UUID.randomUUID());
+    }
+
+    public void requestDisplayName(Player player, UUID requestId) {
+        if (player == null || requestId == null) {
+            return;
+        }
+        byte[] signed = plugin.runtime().crypto().sign(
+                MessageTypes.DISPLAY_REQUEST,
+                player.getUniqueId(),
+                DisplayNamePayload.encodeRequest(requestId)
+        );
         player.getCurrentServer().ifPresent(connection -> connection.sendPluginMessage(CHANNEL, signed));
     }
 
-    public void requestDisplayLookup(Player connection, UUID targetId, String username) {
-        if (connection == null || targetId == null || username == null || username.isBlank()) {
+    public void requestDisplayLookup(Player connection, UUID requestId, UUID targetId, String username) {
+        if (connection == null || requestId == null || targetId == null || username == null || username.isBlank()) {
             return;
         }
         byte[] signed = plugin.runtime().crypto().sign(
                 MessageTypes.DISPLAY_LOOKUP,
                 connection.getUniqueId(),
-                DisplayNamePayload.encodeLookup(targetId, username)
+                DisplayNamePayload.encodeLookup(requestId, targetId, username)
         );
         connection.getCurrentServer().ifPresent(server -> server.sendPluginMessage(CHANNEL, signed));
     }

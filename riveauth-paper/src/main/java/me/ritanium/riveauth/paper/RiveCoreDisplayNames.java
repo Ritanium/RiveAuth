@@ -1,131 +1,123 @@
 package me.ritanium.riveauth.paper;
 
-import dev.rive.api.ChatService;
-import dev.rive.api.ProfileService;
 import dev.rive.api.RankService;
+import dev.rive.api.RiveAPI;
+import me.ritanium.riveauth.network.DisplayNameStatus;
 import me.ritanium.riveauth.util.DisplayNames;
 import org.bukkit.Bukkit;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.server.ServiceRegisterEvent;
+import org.bukkit.event.server.ServiceUnregisterEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredServiceProvider;
 
-import java.io.File;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
 /**
- * Loaded only when RiveCore is enabled, so missing API classes cannot break Paper startup.
+ * Loaded only when RiveCore is enabled. Uses public presentation ranks and
+ * {@link RiveAPI#serverContext()}. Hidden staff ranks and ChatService are not
+ * used as a display-name source.
  */
-final class RiveCoreDisplayNames {
-    private RiveCoreDisplayNames() {
+final class RiveCoreDisplayNames implements Listener, AutoCloseable {
+    private final RiveAuthPaperPlugin plugin;
+    private volatile Services services;
+
+    RiveCoreDisplayNames(RiveAuthPaperPlugin plugin) {
+        this.plugin = plugin;
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+        discover();
     }
 
-    static CompletionStage<String> resolve(Player player) {
-        return resolve(player.getUniqueId(), player.getName(), player);
-    }
-
-    static CompletionStage<String> resolve(UUID playerId, String username, Player online) {
-        String name = username == null || username.isBlank()
-                ? (online == null ? "" : online.getName())
-                : username;
-        // ChatService confirms the local appearance snapshot when the player is visible.
-        visibleName(playerId, name);
-        RankService ranks = load(RankService.class);
-        if (ranks == null) {
-            return CompletableFuture.completedFuture(DisplayNames.format("", name));
+    CompletionStage<Resolved> resolve(UUID playerId, String username, Player online) {
+        String name = username == null ? "" : username;
+        Services current = services;
+        if (current == null || playerId == null) {
+            return CompletableFuture.completedFuture(Resolved.unavailable(name));
         }
-        Map<String, String> context = new HashMap<>();
-        context.put("server", serverId());
+        Map<String, String> context = context(current, online);
+        try {
+            Optional<RankService.Definition> cached = current.ranks.cachedPresentation(playerId, context);
+            if (cached.isPresent()) {
+                return CompletableFuture.completedFuture(fromDefinition(cached.get(), name));
+            }
+            return current.ranks.presentation(playerId, context)
+                    .handle((definition, error) -> {
+                        if (services != current) {
+                            return Resolved.failed(name);
+                        }
+                        if (error != null || definition == null) {
+                            return Resolved.failed(name);
+                        }
+                        return fromDefinition(definition, name);
+                    });
+        } catch (RuntimeException ex) {
+            return CompletableFuture.completedFuture(Resolved.failed(name));
+        }
+    }
+
+    @EventHandler
+    public void registered(ServiceRegisterEvent event) {
+        discover();
+        plugin.displayNames().refreshOnline();
+    }
+
+    @EventHandler
+    public void unregistered(ServiceUnregisterEvent event) {
+        discover();
+    }
+
+    @Override
+    public void close() {
+        services = null;
+        HandlerList.unregisterAll(this);
+    }
+
+    private void discover() {
+        Plugin owner = Bukkit.getPluginManager().getPlugin("RiveCore");
+        RegisteredServiceProvider<RiveAPI> root = Bukkit.getServicesManager().getRegistration(RiveAPI.class);
+        RegisteredServiceProvider<RankService> ranks = Bukkit.getServicesManager().getRegistration(RankService.class);
+        if (owner == null || root == null || ranks == null
+                || root.getPlugin() != owner || ranks.getPlugin() != owner
+                || root.getProvider() == null || ranks.getProvider() == null) {
+            services = null;
+            return;
+        }
+        Map<String, String> context = root.getProvider().serverContext();
+        services = new Services(ranks.getProvider(), context == null ? Map.of() : Map.copyOf(context));
+    }
+
+    private static Map<String, String> context(Services current, Player online) {
+        Map<String, String> context = new HashMap<>(current.context);
         if (online != null && online.getWorld() != null) {
             context.put("world", online.getWorld().getName().toLowerCase(Locale.ROOT));
         }
-        try {
-            return ranks.primary(playerId, Map.copyOf(context))
-                    .handle((definition, error) -> {
-                        if (error != null || definition == null || definition.prefix() == null || definition.prefix().isBlank()) {
-                            return DisplayNames.format("", name);
-                        }
-                        return DisplayNames.format(definition.prefix(), name);
-                    })
-                    .thenCompose(resolved -> {
-                        if (DisplayNames.hasPrefix(resolved, name)) {
-                            return CompletableFuture.completedFuture(resolved);
-                        }
-                        return lookupByUsername(ranks, name, context);
-                    });
-        } catch (RuntimeException ex) {
-            return lookupByUsername(ranks, name, context);
-        }
+        return Map.copyOf(context);
     }
 
-    private static CompletionStage<String> lookupByUsername(
-            RankService ranks,
-            String username,
-            Map<String, String> context
-    ) {
-        ProfileService profiles = load(ProfileService.class);
-        if (profiles == null) {
-            return CompletableFuture.completedFuture(DisplayNames.fallback(username));
-        }
-        try {
-            return profiles.lookup(username).thenCompose(found -> {
-                if (found == null || found.isEmpty()) {
-                    return CompletableFuture.completedFuture(DisplayNames.fallback(username));
-                }
-                return ranks.primary(found.get().id(), Map.copyOf(context))
-                        .handle((definition, error) -> {
-                            if (error != null || definition == null) {
-                                return DisplayNames.fallback(username);
-                            }
-                            return DisplayNames.format(definition.prefix(), username);
-                        });
-            }).exceptionally(error -> DisplayNames.fallback(username));
-        } catch (RuntimeException ex) {
-            return CompletableFuture.completedFuture(DisplayNames.fallback(username));
-        }
+    private static Resolved fromDefinition(RankService.Definition definition, String username) {
+        String prefix = definition.prefix();
+        return new Resolved(DisplayNames.format(prefix, username), DisplayNameStatus.RESOLVED);
     }
 
-    private static String visibleName(UUID playerId, String fallback) {
-        ChatService chat = load(ChatService.class);
-        if (chat == null) {
-            return fallback;
-        }
-        try {
-            chat.appearance(playerId);
-            return fallback;
-        } catch (RuntimeException ex) {
-            return fallback;
-        }
+    private record Services(RankService ranks, Map<String, String> context) {
     }
 
-    private static <T> T load(Class<T> type) {
-        RegisteredServiceProvider<T> registration = Bukkit.getServicesManager().getRegistration(type);
-        if (registration == null || registration.getProvider() == null) {
-            return Bukkit.getServicesManager().load(type);
+    record Resolved(String displayName, byte status) {
+        static Resolved unavailable(String username) {
+            return new Resolved(DisplayNames.fallback(username), DisplayNameStatus.UNAVAILABLE);
         }
-        Plugin owner = registration.getPlugin();
-        if (owner == null || !"RiveCore".equals(owner.getName())) {
-            return null;
-        }
-        return registration.getProvider();
-    }
 
-    private static String serverId() {
-        Plugin rive = Bukkit.getPluginManager().getPlugin("RiveCore");
-        if (rive != null) {
-            File file = new File(rive.getDataFolder(), "config.yml");
-            if (file.isFile()) {
-                String configured = YamlConfiguration.loadConfiguration(file).getString("server", "local");
-                if (configured != null && !configured.isBlank()) {
-                    return configured.toLowerCase(Locale.ROOT);
-                }
-            }
+        static Resolved failed(String username) {
+            return new Resolved(DisplayNames.fallback(username), DisplayNameStatus.FAILED);
         }
-        return "local";
     }
 }

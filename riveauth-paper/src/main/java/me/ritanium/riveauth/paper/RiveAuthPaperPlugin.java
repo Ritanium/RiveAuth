@@ -57,10 +57,10 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         }
         this.spawns = new SpawnManager(this);
         this.displayNames = new DisplayNameService(this);
+        this.displayNames.start();
         getServer().getMessenger().registerIncomingPluginChannel(this, MessageTypes.CHANNEL, this);
         getServer().getMessenger().registerOutgoingPluginChannel(this, MessageTypes.CHANNEL);
         getServer().getPluginManager().registerEvents(this, this);
-        getServer().getPluginManager().registerEvents(displayNames, this);
         getServer().getPluginManager().registerEvents(new RestrictionListener(this), this);
         PaperCommands commands = new PaperCommands(this);
         getServer().getPluginManager().registerEvents(commands, this);
@@ -82,6 +82,9 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         states.clear();
         hiddenInventories.clear();
         hiddenArmor.clear();
+        if (displayNames != null) {
+            displayNames.stop();
+        }
     }
 
     @Override
@@ -108,12 +111,24 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             String command = new String(verified.payload(), StandardCharsets.UTF_8);
             Bukkit.getScheduler().runTask(this, () -> handleSpawnCommand(player, command));
         } else if (verified.type() == MessageTypes.DISPLAY_REQUEST) {
-            Bukkit.getScheduler().runTask(this, () -> displayNames.reply(player));
+            try {
+                java.util.UUID requestId = me.ritanium.riveauth.network.DisplayNamePayload.decodeRequest(verified.payload());
+                if (requestId != null) {
+                    Bukkit.getScheduler().runTask(this, () -> displayNames.reply(player, requestId));
+                }
+            } catch (RuntimeException ex) {
+                getLogger().warning("Ignored display name request for " + player.getName());
+            }
         } else if (verified.type() == MessageTypes.DISPLAY_LOOKUP) {
-            me.ritanium.riveauth.network.DisplayNamePayload.Lookup lookup =
-                    me.ritanium.riveauth.network.DisplayNamePayload.decodeLookup(verified.payload());
-            if (lookup != null) {
-                Bukkit.getScheduler().runTask(this, () -> displayNames.replyLookup(player, lookup.playerId(), lookup.username()));
+            try {
+                me.ritanium.riveauth.network.DisplayNamePayload.Lookup lookup =
+                        me.ritanium.riveauth.network.DisplayNamePayload.decodeLookup(verified.payload());
+                if (lookup != null) {
+                    Bukkit.getScheduler().runTask(this, () -> displayNames.replyLookup(
+                            player, lookup.requestId(), lookup.playerId(), lookup.username()));
+                }
+            } catch (RuntimeException ex) {
+                getLogger().warning("Ignored display name lookup for " + player.getName());
             }
         }
     }
@@ -163,6 +178,10 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
 
     NetworkCrypto crypto() {
         return crypto;
+    }
+
+    DisplayNameService displayNames() {
+        return displayNames;
     }
 
     public Map<String, String> placeholders(Player player) {

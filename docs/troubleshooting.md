@@ -53,7 +53,7 @@ Restart the server or run `/ra reload`. Unchanged default values in `messages.ym
 
 ## `{displayname}` shows only the raw name
 
-Paper fills `{displayname}` from RiveCore `RankService.primary` and the requested player's username. Velocity asks every backend, so the target can be online on another server or offline if RiveCore can still resolve that UUID or username. If RiveCore cannot resolve a prefix, the raw username is expected. `/ra info <player>` and `/ra audit <player>` must show that player's prefix, not the command sender's.
+Paper fills `{displayname}` from RiveCore `RankService.presentation` and the requested player's username. Velocity asks a connected backend, including for an offline target, using that account's persistent UUID. If RiveCore reports an empty prefix, the raw username is expected. If no player is connected to any backend, Velocity cannot send the plugin message and the raw username is expected. `/ra info <player>` and `/ra audit <player>` must show that player's prefix, not the command sender's.
 
 ## Sessions do not restore
 

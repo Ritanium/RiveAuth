@@ -205,14 +205,39 @@ public final class ConnectionListener {
             plugin.messenger().sendAuthState(player);
             plugin.messenger().requestDisplayName(player);
         } else if (verified.type() == MessageTypes.DISPLAY_NAME) {
-            String displayName = DisplayNamePayload.decode(verified.payload());
-            if (!displayName.isBlank()) {
-                plugin.rememberDisplayName(player.getUniqueId(), player.getUsername(), displayName);
+            try {
+                DisplayNamePayload.Name name = DisplayNamePayload.decodeName(verified.payload());
+                if (name != null && name.status() == me.ritanium.riveauth.network.DisplayNameStatus.RESOLVED
+                        && !name.displayName().isBlank()) {
+                    plugin.rememberDisplayName(player.getUniqueId(), player.getUsername(), name.displayName());
+                } else if (name != null) {
+                    plugin.rememberDisplayName(
+                            player.getUniqueId(),
+                            player.getUsername(),
+                            me.ritanium.riveauth.util.DisplayNames.fallback(player.getUsername())
+                    );
+                }
+            } catch (RuntimeException ex) {
+                plugin.logger().debug("Ignored display name update for " + player.getUsername());
             }
         } else if (verified.type() == MessageTypes.DISPLAY_SUBJECT) {
-            DisplayNamePayload.Subject subject = DisplayNamePayload.decodeSubject(verified.payload());
-            if (subject != null && !subject.displayName().isBlank()) {
-                plugin.rememberSubjectDisplayName(subject.username(), subject.displayName());
+            try {
+                DisplayNamePayload.Subject subject = DisplayNamePayload.decodeSubject(verified.payload());
+                if (subject == null) {
+                    return;
+                }
+                String displayName = subject.status() == me.ritanium.riveauth.network.DisplayNameStatus.RESOLVED
+                        ? me.ritanium.riveauth.util.DisplayNames.resolved(subject.displayName(), subject.username())
+                        : me.ritanium.riveauth.util.DisplayNames.fallback(subject.username());
+                plugin.completeDisplayLookup(
+                        subject.requestId(),
+                        player.getUniqueId(),
+                        subject.username(),
+                        displayName,
+                        subject.status()
+                );
+            } catch (RuntimeException ex) {
+                plugin.logger().debug("Ignored display lookup response");
             }
         }
     }

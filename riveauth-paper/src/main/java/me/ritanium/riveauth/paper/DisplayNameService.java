@@ -1,13 +1,12 @@
 package me.ritanium.riveauth.paper;
 
 import me.ritanium.riveauth.network.DisplayNamePayload;
+import me.ritanium.riveauth.network.DisplayNameStatus;
 import me.ritanium.riveauth.network.MessageTypes;
 import me.ritanium.riveauth.util.DisplayNames;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.server.ServiceRegisterEvent;
 
 import java.util.Map;
 import java.util.UUID;
@@ -16,9 +15,29 @@ import java.util.concurrent.ConcurrentHashMap;
 final class DisplayNameService implements Listener {
     private final RiveAuthPaperPlugin plugin;
     private final Map<UUID, String> cache = new ConcurrentHashMap<>();
+    private RiveCoreDisplayNames riveCore;
 
     DisplayNameService(RiveAuthPaperPlugin plugin) {
         this.plugin = plugin;
+    }
+
+    void start() {
+        if (riveCorePresent()) {
+            try {
+                riveCore = new RiveCoreDisplayNames(plugin);
+            } catch (Throwable ex) {
+                plugin.getLogger().warning("RiveCore display names are unavailable: " + ex.getMessage());
+                riveCore = null;
+            }
+        }
+    }
+
+    void stop() {
+        if (riveCore != null) {
+            riveCore.close();
+            riveCore = null;
+        }
+        cache.clear();
     }
 
     String current(Player player) {
@@ -32,22 +51,18 @@ final class DisplayNameService implements Listener {
         if (player == null || !player.isOnline()) {
             return;
         }
-        if (!riveCorePresent()) {
-            storeAndSend(player, DisplayNames.fallback(player.getName()));
-            return;
-        }
-        try {
-            RiveCoreDisplayNames.resolve(player).whenComplete((value, error) -> Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!player.isOnline()) {
-                    return;
-                }
-                String resolved = error != null || value == null || value.isBlank()
-                        ? DisplayNames.fallback(player.getName())
-                        : value;
-                storeAndSend(player, resolved);
-            }));
-        } catch (Throwable ex) {
-            storeAndSend(player, DisplayNames.fallback(player.getName()));
+        resolve(player.getUniqueId(), player.getName(), player).whenComplete((resolved, error) ->
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!player.isOnline()) {
+                        return;
+                    }
+                    storeAndSend(player, displayOf(resolved, error, player.getName()), UUID.randomUUID());
+                }));
+    }
+
+    void refreshOnline() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            refresh(player);
         }
     }
 
@@ -55,66 +70,81 @@ final class DisplayNameService implements Listener {
         cache.remove(playerId);
     }
 
-    void reply(Player player) {
-        String cached = cache.get(player.getUniqueId());
-        if (cached != null) {
-            send(player, cached);
+    void reply(Player player, UUID requestId) {
+        if (player == null || requestId == null) {
+            return;
         }
-        refresh(player);
+        resolve(player.getUniqueId(), player.getName(), player).whenComplete((resolved, error) ->
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!player.isOnline()) {
+                        return;
+                    }
+                    storeAndSend(player, displayOf(resolved, error, player.getName()), requestId);
+                }));
     }
 
-    void replyLookup(Player connection, UUID targetId, String username) {
-        if (connection == null || targetId == null || username == null || username.isBlank()) {
+    void replyLookup(Player connection, UUID requestId, UUID targetId, String username) {
+        if (connection == null || requestId == null || targetId == null || username == null || username.isBlank()) {
             return;
         }
         Player online = Bukkit.getPlayer(targetId);
-        if (online == null) {
-            online = Bukkit.getPlayerExact(username);
-        }
-        if (!riveCorePresent()) {
-            sendSubject(connection, username, DisplayNames.fallback(username));
+        if (online != null && !username.equalsIgnoreCase(online.getName())) {
+            sendSubject(connection, requestId, username, DisplayNames.fallback(username), DisplayNameStatus.FAILED);
             return;
         }
-        Player subject = online;
+        Player named = Bukkit.getPlayerExact(username);
+        if (named != null && !named.getUniqueId().equals(targetId)) {
+            sendSubject(connection, requestId, username, DisplayNames.fallback(username), DisplayNameStatus.FAILED);
+            return;
+        }
+        resolve(targetId, username, online).whenComplete((resolved, error) ->
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    RiveCoreDisplayNames.Resolved value = displayOf(resolved, error, username);
+                    if (online != null && online.isOnline() && value.status() == DisplayNameStatus.RESOLVED) {
+                        cache.put(online.getUniqueId(), value.displayName());
+                    }
+                    sendSubject(connection, requestId, username, value.displayName(), value.status());
+                }));
+    }
+
+    private java.util.concurrent.CompletionStage<RiveCoreDisplayNames.Resolved> resolve(
+            UUID playerId,
+            String username,
+            Player online
+    ) {
+        if (!riveCorePresent() || riveCore == null) {
+            return java.util.concurrent.CompletableFuture.completedFuture(
+                    RiveCoreDisplayNames.Resolved.unavailable(username));
+        }
         try {
-            RiveCoreDisplayNames.resolve(targetId, username, subject).whenComplete((value, error) ->
-                    Bukkit.getScheduler().runTask(plugin, () -> {
-                        String resolved = error != null || value == null || value.isBlank()
-                                ? DisplayNames.fallback(username)
-                                : DisplayNames.preferPrefixed(value, username);
-                        if (!DisplayNames.hasPrefix(resolved, username)) {
-                            resolved = DisplayNames.fallback(username);
-                        }
-                        if (subject != null && subject.isOnline()) {
-                            cache.put(subject.getUniqueId(), resolved);
-                        }
-                        sendSubject(connection, username, resolved);
-                    }));
+            return riveCore.resolve(playerId, username, online);
         } catch (Throwable ex) {
-            sendSubject(connection, username, DisplayNames.fallback(username));
+            return java.util.concurrent.CompletableFuture.completedFuture(
+                    RiveCoreDisplayNames.Resolved.failed(username));
         }
     }
 
-    @EventHandler
-    public void onServiceRegister(ServiceRegisterEvent event) {
-        if (!riveCorePresent()) {
-            return;
+    private static RiveCoreDisplayNames.Resolved displayOf(
+            RiveCoreDisplayNames.Resolved resolved,
+            Throwable error,
+            String username
+    ) {
+        if (error != null || resolved == null || resolved.displayName() == null || resolved.displayName().isBlank()) {
+            return RiveCoreDisplayNames.Resolved.failed(username);
         }
-        String type = event.getProvider().getService().getName();
-        if (!type.startsWith("dev.rive.api.")) {
-            return;
-        }
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            refresh(player);
-        }
+        return resolved;
     }
 
-    private void storeAndSend(Player player, String displayName) {
-        cache.put(player.getUniqueId(), displayName);
-        send(player, displayName);
+    private void storeAndSend(Player player, RiveCoreDisplayNames.Resolved resolved, UUID requestId) {
+        if (resolved.status() == DisplayNameStatus.RESOLVED) {
+            cache.put(player.getUniqueId(), resolved.displayName());
+        } else {
+            cache.put(player.getUniqueId(), DisplayNames.fallback(player.getName()));
+        }
+        send(player, requestId, cache.get(player.getUniqueId()), resolved.status());
     }
 
-    private void send(Player player, String displayName) {
+    private void send(Player player, UUID requestId, String displayName, byte status) {
         if (plugin.crypto() == null) {
             return;
         }
@@ -122,7 +152,7 @@ final class DisplayNameService implements Listener {
             byte[] signed = plugin.crypto().sign(
                     MessageTypes.DISPLAY_NAME,
                     player.getUniqueId(),
-                    DisplayNamePayload.encode(displayName)
+                    DisplayNamePayload.encodeName(requestId, displayName, status)
             );
             player.sendPluginMessage(plugin, MessageTypes.CHANNEL, signed);
         } catch (RuntimeException ex) {
@@ -130,15 +160,15 @@ final class DisplayNameService implements Listener {
         }
     }
 
-    private void sendSubject(Player connection, String username, String displayName) {
-        if (plugin.crypto() == null) {
+    private void sendSubject(Player connection, UUID requestId, String username, String displayName, byte status) {
+        if (plugin.crypto() == null || !connection.isOnline()) {
             return;
         }
         try {
             byte[] signed = plugin.crypto().sign(
                     MessageTypes.DISPLAY_SUBJECT,
                     connection.getUniqueId(),
-                    DisplayNamePayload.encodeSubject(username, displayName)
+                    DisplayNamePayload.encodeSubject(requestId, username, displayName, status)
             );
             connection.sendPluginMessage(plugin, MessageTypes.CHANNEL, signed);
         } catch (RuntimeException ex) {
