@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.7 - 2027-01-01
+
+- Send `/ra info` and other admin replies as soon as the database returns. Do not hold those replies for the 2-second display-name timeout.
+- Use a cached rank prefix immediately and skip extra plugin-message lookups when that prefix is already known. If a custom message uses `{displayname}` and the prefix is not ready, wait only briefly, then show the username.
+- Keep command handling off Velocity threads. Display-name waits stay asynchronous.
+- Print `/ra audit` as one message: header first, then the audit lines, then the footer, in the same layout as `/ra info`.
+
 ## 1.0.6 - 2027-01-01
 
 - Apply Paper movement locks, teleport-back, and other unauthenticated restrictions only on the authentication server.

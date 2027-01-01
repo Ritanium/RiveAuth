@@ -310,9 +310,7 @@ admin:
   - ' <dark_gray>♢ <gray>Associated Accounts:'
   ip-account: '<dark_gray>   ♢ <green>{username}'
   audit-line:
-  - ''
   - ' <dark_gray>♢ <green>{reason}'
-  - ''
   audit-empty: '{prefix} <red>No audit records for {username}.'
   stats:
   - ''
@@ -343,8 +341,9 @@ admin:
   conflict-header: '{prefix} <green>Unresolved ownership conflicts'
   ip-empty: '{prefix} <red>No accounts are associated with that IP.'
   audit-header:
-  - ''
-  - <gold>            <b>{username}'s Audit History</b></gold>
+  - ' <b><st><gold>----------</gold></st></b> <b><white>{username}''s Audit History</white></b> <b><st><gold>----------</gold></st></b>'
+  audit-footer:
+  - ' <b><st><gold>----------</gold></st></b> <gray>End of audit history</gray> <b><st><gold>----------</gold></st></b>'
 titles:
   login-title: <gradient:#6366F1:#22D3EE><bold>Login</bold></gradient>
   login-subtitle: <#22D3EE>/login [password]
@@ -354,4 +353,4 @@ titles:
   success-subtitle: <#6366F1>Welcome, {player}
   premium-title: <gradient:#6366F1:#22D3EE><bold>Premium account</bold></gradient>
   premium-subtitle: <#22D3EE>Sending you to the lobby
-messages-revision: 5
+messages-revision: 6

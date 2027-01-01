@@ -51,7 +51,14 @@ public final class Messages {
         if (lines.isEmpty()) {
             return component(path, placeholders);
         }
+        return join(lines);
+    }
+
+    public Component join(List<String> lines) {
         Component result = Component.empty();
+        if (lines == null || lines.isEmpty()) {
+            return result;
+        }
         for (int i = 0; i < lines.size(); i++) {
             if (i > 0) {
                 result = result.append(Component.newline());
@@ -59,6 +66,35 @@ public final class Messages {
             result = result.append(deserialize(lines.get(i)));
         }
         return result;
+    }
+
+    public boolean usesPlaceholder(String path, String placeholder) {
+        if (placeholder == null || placeholder.isBlank()) {
+            return false;
+        }
+        String token = "{" + placeholder + "}";
+        Object value = lookup(path);
+        if (value instanceof List<?> list) {
+            for (Object item : list) {
+                if (String.valueOf(item).contains(token)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return value != null && String.valueOf(value).contains(token);
+    }
+
+    public List<String> resolvedLines(String path, Map<String, String> placeholders) {
+        List<String> resolved = lines(path, placeholders);
+        if (!resolved.isEmpty()) {
+            return resolved;
+        }
+        Object value = lookup(path);
+        if (value == null) {
+            return List.of();
+        }
+        return List.of(resolved(path, placeholders));
     }
 
     public String plain(String path, Map<String, String> placeholders) {

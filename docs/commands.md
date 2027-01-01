@@ -64,7 +64,7 @@ Deleting an account does not remove a premium reservation.
 - `/ra version`
 - `/ra debug`
 
-`/ra stats`, `/ra audit`, `/ra info` and the other inspection commands print labelled multi-line output.
+`/ra stats`, `/ra audit`, `/ra info` and the other inspection commands print labelled multi-line output. `/ra audit <player>` sends one message: the header, then the audit lines, then the footer.
 
 ## Permissions
 

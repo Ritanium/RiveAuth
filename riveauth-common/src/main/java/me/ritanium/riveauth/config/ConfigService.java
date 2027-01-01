@@ -16,7 +16,8 @@ public final class ConfigService {
     private static final String[] PREVIOUS_MESSAGES = {
             "/messages-v1.yml",
             "/messages-v3.yml",
-            "/messages-v4.yml"
+            "/messages-v4.yml",
+            "/messages-v5.yml"
     };
     private static final String BROKEN_SERVER_SET =
             "{prefix} <greenSet <gold>{reason}<green> to <gold>{server}<green>.";

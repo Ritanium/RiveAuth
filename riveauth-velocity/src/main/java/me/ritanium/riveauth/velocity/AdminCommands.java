@@ -600,17 +600,28 @@ public final class AdminCommands implements SimpleCommand {
             send(source, "admin.audit-empty", Map.of("username", args[1]));
             return;
         }
-        send(source, "admin.audit-header", Map.of("username", args[1]));
-        for (AuditEntry entry : rows) {
-            String details = entry.details() == null || entry.details().isBlank() ? "-" : entry.details();
-            send(source, "admin.audit-line", Map.of(
-                    "time", TIME.format(entry.createdAt()),
-                    "actor", entry.actor(),
-                    "action", entry.action(),
-                    "details", details,
-                    "reason", TIME.format(entry.createdAt()) + " " + entry.actor() + " " + entry.action() + " " + details
-            ));
-        }
+        sendAudit(source, args[1], rows);
+    }
+
+    private void sendAudit(CommandSource source, String username, List<AuditEntry> rows) {
+        Map<String, String> extra = new HashMap<>();
+        extra.put("username", username);
+        withDisplayName(source, extra, needsDisplayName("admin.audit-header", "admin.audit-line", "admin.audit-footer"), values -> {
+            List<String> lines = new java.util.ArrayList<>();
+            lines.addAll(plugin.runtime().configs().messages().resolvedLines("admin.audit-header", values));
+            for (AuditEntry entry : rows) {
+                String details = entry.details() == null || entry.details().isBlank() ? "-" : entry.details();
+                Map<String, String> lineValues = new HashMap<>(values);
+                lineValues.put("time", TIME.format(entry.createdAt()));
+                lineValues.put("actor", entry.actor());
+                lineValues.put("action", entry.action());
+                lineValues.put("details", details);
+                lineValues.put("reason", TIME.format(entry.createdAt()) + " " + entry.actor() + " " + entry.action() + " " + details);
+                lines.addAll(plugin.runtime().configs().messages().resolvedLines("admin.audit-line", lineValues));
+            }
+            lines.addAll(plugin.runtime().configs().messages().resolvedLines("admin.audit-footer", values));
+            source.sendMessage(plugin.runtime().configs().messages().join(lines));
+        });
     }
 
     private void stats(CommandSource source) {
@@ -869,25 +880,53 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void send(CommandSource source, String key, Map<String, String> extra) {
+        withDisplayName(source, extra, needsDisplayName(key), resolved ->
+                source.sendMessage(plugin.runtime().configs().messages().kick(key, resolved)));
+    }
+
+    private boolean needsDisplayName(String... keys) {
+        for (String key : keys) {
+            if (plugin.runtime().configs().messages().usesPlaceholder(key, "displayname")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void withDisplayName(
+            CommandSource source,
+            Map<String, String> extra,
+            boolean needsPrefix,
+            java.util.function.Consumer<Map<String, String>> reply
+    ) {
         Map<String, String> values = values(source);
         values.putAll(extra);
         String requested = extra.get("username");
-        if (requested != null && !requested.isBlank()) {
-            plugin.resolveDisplayNameAsync(requested).whenComplete((displayName, error) -> {
-                try {
-                    me.ritanium.riveauth.util.SubjectPlaceholders.applyRequestedPlayer(
-                            values,
-                            requested,
-                            error != null ? me.ritanium.riveauth.util.DisplayNames.fallback(requested) : displayName
-                    );
-                    source.sendMessage(plugin.runtime().configs().messages().kick(key, values));
-                } catch (RuntimeException ex) {
-                    plugin.logger().debug("Unable to send admin reply for " + requested);
-                }
-            });
+        if (requested == null || requested.isBlank()) {
+            reply.accept(values);
             return;
         }
-        source.sendMessage(plugin.runtime().configs().messages().kick(key, values));
+        if (!needsPrefix || plugin.displayNameReady(requested)) {
+            applyRequested(values, requested, plugin.displayNameForReply(requested));
+            reply.accept(values);
+            return;
+        }
+        plugin.resolveDisplayNameAsync(requested).whenComplete((displayName, error) -> {
+            try {
+                applyRequested(
+                        values,
+                        requested,
+                        error != null ? me.ritanium.riveauth.util.DisplayNames.fallback(requested) : displayName
+                );
+                reply.accept(values);
+            } catch (RuntimeException ex) {
+                plugin.logger().debug("Unable to send admin reply for " + requested);
+            }
+        });
+    }
+
+    private static void applyRequested(Map<String, String> values, String requested, String displayName) {
+        me.ritanium.riveauth.util.SubjectPlaceholders.applyRequestedPlayer(values, requested, displayName);
     }
 
     private void usage(CommandSource source, String usage) {
