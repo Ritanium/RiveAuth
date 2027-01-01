@@ -249,6 +249,32 @@ public final class RiveConfig {
         return string("network.auth-server", "auth");
     }
 
+    /**
+     * Paper-only override. {@code true} means this backend is the auth server,
+     * {@code false} means it is not. {@code null} means the key is absent.
+     */
+    public Boolean thisAuthServer() {
+        Object value = value("network.this-auth-server");
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Boolean flag) {
+            return flag;
+        }
+        String text = String.valueOf(value).trim();
+        if (text.isEmpty() || "~".equals(text) || "null".equalsIgnoreCase(text)) {
+            return null;
+        }
+        if ("true".equalsIgnoreCase(text) || "false".equalsIgnoreCase(text)) {
+            return Boolean.parseBoolean(text);
+        }
+        return null;
+    }
+
+    public String backendServerName() {
+        return string("network.server-name", "");
+    }
+
     public String defaultServer() {
         return string("network.default-server", "lobby");
     }
@@ -324,6 +350,14 @@ public final class RiveConfig {
         }
         if (sharedSecret().length() < 16) {
             warnings.add("network.shared-secret is missing or too short; Paper backends will fail closed");
+        }
+        Object thisAuthServer = value("network.this-auth-server");
+        if (thisAuthServer != null && !(thisAuthServer instanceof Boolean)) {
+            String text = String.valueOf(thisAuthServer).trim();
+            if (!text.isEmpty() && !"~".equals(text) && !"null".equalsIgnoreCase(text)
+                    && !"true".equalsIgnoreCase(text) && !"false".equalsIgnoreCase(text)) {
+                warnings.add("network.this-auth-server must be true or false");
+            }
         }
     }
 

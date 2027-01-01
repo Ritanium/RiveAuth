@@ -6,7 +6,7 @@ RiveAuth is a production authentication plugin for Velocity networks with Paper 
 - Paper API: 26.4.1.build.94-beta
 - Velocity: 4.4.1
 - Java: 25
-- Version: 1.0.5
+- Version: 1.0.6
 - Author: R1tanium (`me.ritanium`)
 
 ## Features
@@ -25,7 +25,7 @@ RiveAuth is a production authentication plugin for Velocity networks with Paper 
 2. Put `RiveAuth-Velocity.jar` in the Velocity `plugins` folder.
 3. Put `RiveAuth-Paper.jar` in every Paper backend `plugins` folder.
 4. Start Velocity once so `plugins/riveauth/config.yml` is generated.
-5. Copy `network.shared-secret` from the Velocity config to every Paper backend config.
+5. Copy `network.shared-secret` from the Velocity config to every Paper backend config. On lobby and gameplay backends set `network.this-auth-server: false`.
 6. Enable Velocity modern forwarding and firewall backend ports.
 7. Give cracked players the cracked hostname, default `cracked.localhost`.
 

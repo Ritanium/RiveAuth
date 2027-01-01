@@ -4,6 +4,7 @@ import me.ritanium.riveauth.RiveAuthVersion;
 import me.ritanium.riveauth.api.AccountType;
 import me.ritanium.riveauth.config.ConfigService;
 import me.ritanium.riveauth.log.JulLogger;
+import me.ritanium.riveauth.network.AuthServerRole;
 import me.ritanium.riveauth.network.AuthStatePayload;
 import me.ritanium.riveauth.network.MessageTypes;
 import me.ritanium.riveauth.security.NetworkCrypto;
@@ -38,6 +39,8 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     private SpawnManager spawns;
     private JulLogger logger;
     private DisplayNameService displayNames;
+    private volatile String reportedBackendName = "";
+    private volatile Boolean lastLoggedAuthServer;
 
     @Override
     public void onEnable() {
@@ -72,6 +75,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         }
         Bukkit.getScheduler().runTaskTimer(this, this::enforceTimeouts, 20L, 20L);
         getLogger().info("RiveAuth " + RiveAuthVersion.VERSION + " enabled on Paper");
+        logAuthServerRole();
     }
 
     @Override
@@ -93,7 +97,9 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             return;
         }
         if (crypto == null) {
-            player.kick(configs.messages().kick("error.database", placeholders(player)));
+            if (authServer()) {
+                player.kick(configs.messages().kick("error.database", placeholders(player)));
+            }
             return;
         }
         NetworkCrypto.VerifiedMessage verified = crypto.verify(message, player.getUniqueId());
@@ -106,7 +112,10 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             PaperAuthState state = states.computeIfAbsent(player.getUniqueId(), PaperAuthState::new);
             boolean wasAuthenticated = state.authenticated();
             state.apply(payload.authenticated(), payload.registered(), payload.accountType());
-            Bukkit.getScheduler().runTask(this, () -> applyState(player, state, wasAuthenticated));
+            Bukkit.getScheduler().runTask(this, () -> {
+                rememberBackendName(payload.serverName());
+                applyState(player, state, wasAuthenticated);
+            });
         } else if (verified.type() == MessageTypes.SPAWN_COMMAND) {
             String command = new String(verified.payload(), StandardCharsets.UTF_8);
             Bukkit.getScheduler().runTask(this, () -> handleSpawnCommand(player, command));
@@ -137,12 +146,14 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         states.put(player.getUniqueId(), new PaperAuthState(player.getUniqueId()));
-        applyRestrictions(player);
+        if (authServer()) {
+            applyRestrictions(player);
+        }
         requestAuthState(player);
         displayNames.refresh(player);
         Bukkit.getScheduler().runTaskLater(this, () -> {
             PaperAuthState state = states.get(player.getUniqueId());
-            if (state != null && !state.authenticated() && configs.config().failClosed()) {
+            if (state != null && !state.authenticated() && configs.config().failClosed() && authServer()) {
                 applyRestrictions(player);
                 spawns.teleportAuth(player, state.registered());
                 if (state.confirmed() && !state.premium()) {
@@ -164,8 +175,26 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     }
 
     public boolean restricted(Player player) {
+        if (!authServer()) {
+            return false;
+        }
         PaperAuthState state = states.get(player.getUniqueId());
         return state == null || !state.authenticated();
+    }
+
+    public boolean authServer() {
+        return AuthServerRole.isAuthServer(
+                configs.config().thisAuthServer(),
+                localServerName(),
+                configs.config().authServer()
+        );
+    }
+
+    public void onConfigReloaded() {
+        logAuthServerRole();
+        if (!authServer()) {
+            releaseGameplayLocks();
+        }
     }
 
     public ConfigService configs() {
@@ -207,7 +236,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         }
         if (state.authenticated()) {
             restore(player);
-            if (!wasAuthenticated) {
+            if (!wasAuthenticated && authServer()) {
                 if (state.premium()) {
                     playConfiguredSound(player, "success");
                     player.showTitle(Title.title(
@@ -227,18 +256,23 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
                     ));
                 }
             }
-        } else {
+        } else if (authServer()) {
             applyRestrictions(player);
             spawns.teleportAuth(player, state.registered());
             if (!state.premium()) {
                 showPrompt(player, state.registered());
             }
+        } else {
+            restore(player);
         }
         byte[] confirm = crypto.sign(MessageTypes.AUTH_CONFIRM, player.getUniqueId(), new byte[]{1});
         player.sendPluginMessage(this, MessageTypes.CHANNEL, confirm);
     }
 
     private void applyRestrictions(Player player) {
+        if (!authServer()) {
+            return;
+        }
         player.setInvulnerable(true);
         player.setCollidable(false);
         if (configs.config().blindness()) {
@@ -362,7 +396,9 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             return;
         }
         if (args[0].equalsIgnoreCase("afterauth")) {
-            spawns.teleportAfter(player);
+            if (authServer()) {
+                spawns.teleportAfter(player);
+            }
             return;
         }
         new PaperCommands(this).onCommand(player, getCommand("riveauth"), "riveauth", args);
@@ -376,10 +412,52 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             if (state == null) {
                 continue;
             }
-            if (!state.authenticated() && configs.config().failClosed() && now - state.lastUpdate() > timeoutMs + 5_000L && !state.authenticated()) {
+            if (authServer() && !state.authenticated() && configs.config().failClosed() && now - state.lastUpdate() > timeoutMs + 5_000L && !state.authenticated()) {
                 // Keep restrictions in place; Velocity owns the kick timeout.
                 applyRestrictions(player);
             }
+        }
+    }
+
+    private void rememberBackendName(String serverName) {
+        if (serverName == null || serverName.isBlank()) {
+            return;
+        }
+        String next = serverName.trim();
+        if (next.equalsIgnoreCase(reportedBackendName)) {
+            return;
+        }
+        reportedBackendName = next;
+        logAuthServerRole();
+        if (!authServer()) {
+            releaseGameplayLocks();
+        }
+    }
+
+    private String localServerName() {
+        String configured = configs.config().backendServerName();
+        if (configured != null && !configured.isBlank()) {
+            return configured.trim();
+        }
+        return reportedBackendName == null ? "" : reportedBackendName;
+    }
+
+    private void releaseGameplayLocks() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            restore(player);
+        }
+    }
+
+    private void logAuthServerRole() {
+        boolean auth = authServer();
+        if (lastLoggedAuthServer != null && lastLoggedAuthServer == auth) {
+            return;
+        }
+        lastLoggedAuthServer = auth;
+        if (auth) {
+            getLogger().info("This backend is the authentication server. Unauthenticated players stay restricted here.");
+        } else {
+            getLogger().info("This backend is not the authentication server. Display-name lookups stay enabled; movement is not restricted.");
         }
     }
 }

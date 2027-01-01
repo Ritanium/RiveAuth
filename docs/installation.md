@@ -7,7 +7,7 @@
 - Paper 26.4.1. The current API artifact is `26.4.1.build.94-beta`.
 - Optional MySQL or MariaDB for multi-server databases. SQLite is the default.
 
-RiveAuth 1.0.5 is built for this stack. Do not install it on older Paper or Velocity builds.
+RiveAuth 1.0.6 is built for this stack. Do not install it on older Paper or Velocity builds.
 
 ## Files
 
@@ -25,12 +25,13 @@ Velocity is the authentication authority. Paper never needs database credentials
 3. RiveAuth writes `plugins/riveauth/config.yml`, `messages.yml` and, for SQLite, `riveauth.db`. Existing `messages.yml` files receive new defaults for keys that were never customised.
 4. Copy `network.shared-secret` from the Velocity config into each Paper `plugins/RiveAuth/config.yml`. The values must match exactly.
 5. In `velocity.toml`, register backend names that match `network.auth-server` and `network.default-server`. Defaults are `auth` and `lobby`.
-6. On every Paper server set `online-mode=false` in `server.properties`.
-7. Enable Velocity modern forwarding. See [Velocity configuration](velocity.md).
-8. Firewall Paper ports so only the proxy can connect.
-9. Restart Velocity and every Paper backend.
-10. Join the auth server as an operator and run `/riveauth setspawn` and `/riveauth setafterspawn`.
-11. Run `/riveauth checksetup` on Velocity and Paper.
+6. On the auth Paper server set `network.this-auth-server: true`, or leave it unset if that backend's name matches `network.auth-server`. On lobby and every other backend set `network.this-auth-server: false`.
+7. On every Paper server set `online-mode=false` in `server.properties`.
+8. Enable Velocity modern forwarding. See [Velocity configuration](velocity.md).
+9. Firewall Paper ports so only the proxy can connect.
+10. Restart Velocity and every Paper backend.
+11. Join the auth server as an operator and run `/riveauth setspawn` and `/riveauth setafterspawn`.
+12. Run `/riveauth checksetup` on Velocity and Paper.
 
 ## Hostname routing
 

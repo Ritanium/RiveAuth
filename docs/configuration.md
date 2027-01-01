@@ -5,7 +5,7 @@ Generated files:
 - Velocity and Paper: `config.yml`
 - Velocity and Paper: `messages.yml`
 
-Paper only needs the shared secret, restriction, spawn and message settings. Database credentials belong on Velocity.
+Paper only needs the shared secret, `network.this-auth-server`, restriction, spawn and message settings. Database credentials belong on Velocity.
 
 ## Restart required
 
@@ -31,7 +31,7 @@ Reload does apply messages, timeouts, session flags that are read live, and rest
 - `restrictions`: movement, chat, commands, inventory, effects
 - `titles` and `sounds`
 - `spawn`: auth, login, register and after locations
-- `network`: auth server, default server, return behaviour, shared secret
+- `network`: auth server, default server, return behaviour, shared secret, and Paper `this-auth-server`
 - `audit` and `security`
 
 ## Defaults
@@ -42,6 +42,7 @@ Reload does apply messages, timeouts, session flags that are read live, and rest
 - Hashing: Argon2id
 - Cracked hostname: `cracked.localhost`
 - `premium.allow-offline-fallback`: false
+- Paper `network.this-auth-server`: omitted. When omitted, Paper is the auth server only if its backend name matches `network.auth-server` (default `auth`). Set `true` on the auth backend and `false` on lobby and gameplay backends.
 
 Even if offline fallback is enabled, a failed premium login is not converted into cracked authentication.
 

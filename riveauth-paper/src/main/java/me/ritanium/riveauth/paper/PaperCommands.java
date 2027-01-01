@@ -54,6 +54,7 @@ public final class PaperCommands implements CommandExecutor, TabCompleter, Liste
         if (sub.equals("reload")) {
             try {
                 plugin.configs().reloadMessagesAndSafeConfig();
+                plugin.onConfigReloaded();
                 sender.sendMessage(plugin.configs().messages().kick("admin.reloaded", plugin.placeholders(player)));
             } catch (Exception ex) {
                 sender.sendMessage(plugin.configs().messages().kick("error.reload-failed", plugin.placeholders(player)));

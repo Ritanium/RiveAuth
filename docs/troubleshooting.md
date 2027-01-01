@@ -4,6 +4,10 @@
 
 Run `/ra database status` on Velocity. If SQLite cannot be written or MySQL/MariaDB is unreachable, RiveAuth denies logins. Check file permissions, credentials and that the database host is reachable from the proxy.
 
+## Players cannot move on lobby or another gameplay server
+
+Authentication locks belong on the auth server only. On lobby and other backends set `network.this-auth-server: false` in that Paper `config.yml`, then restart or run `/ra reload`. If the key is omitted, Paper applies locks only when the backend name matches `network.auth-server`.
+
 ## Paper never unlocks players
 
 - Confirm both sides use the same `network.shared-secret`.

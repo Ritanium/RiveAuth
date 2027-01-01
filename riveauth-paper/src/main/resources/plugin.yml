@@ -1,5 +1,5 @@
 name: RiveAuth
-version: 1.0.5
+version: 1.0.6
 main: me.ritanium.riveauth.paper.RiveAuthPaperPlugin
 description: Backend authentication restrictions and spawn handling for RiveAuth
 author: R1tanium

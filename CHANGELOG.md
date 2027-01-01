@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.6 - 2027-01-01
+
+- Apply Paper movement locks, teleport-back, and other unauthenticated restrictions only on the authentication server.
+- Add Paper setting `network.this-auth-server`. Set it `true` on the auth backend and `false` on lobby and gameplay backends.
+- When `network.this-auth-server` is omitted, treat the backend as the auth server only when its name matches `network.auth-server`. Velocity reports that backend name on the signed auth-state message. `network.server-name` can set the local name explicitly.
+- Keep display-name lookups and signed backend communication on every Paper server.
+
 ## 1.0.5 - 2027-01-01
 
 - Resolve `{displayname}` from RiveCore `RankService.presentation` and `cachedPresentation`, using `RiveAPI.serverContext()`. Hidden staff ranks and `ChatService.appearance()` are not used.

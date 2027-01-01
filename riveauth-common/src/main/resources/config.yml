@@ -137,6 +137,14 @@ network:
   default-server: "lobby"
   return-to-previous-server: true
   fail-closed: true
+  # Paper only. true applies authentication locks on this backend. false never
+  # freezes movement, teleports players, or blocks normal play here.
+  # Leave this key unset to treat this server as the auth server only when its
+  # backend name matches network.auth-server.
+  # this-auth-server: false
+  # Optional Velocity name of this Paper backend, used when this-auth-server is
+  # omitted. Velocity also reports the name on the signed auth-state message.
+  server-name: ""
   # Generated automatically if empty. Copy this exact value to every Paper backend.
   shared-secret: "CHANGE_ME"
 
