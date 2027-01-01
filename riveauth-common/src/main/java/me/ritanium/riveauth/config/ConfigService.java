@@ -15,8 +15,11 @@ import java.util.Objects;
 public final class ConfigService {
     private static final String[] PREVIOUS_MESSAGES = {
             "/messages-v1.yml",
-            "/messages-v3.yml"
+            "/messages-v3.yml",
+            "/messages-v4.yml"
     };
+    private static final String BROKEN_SERVER_SET =
+            "{prefix} <greenSet <gold>{reason}<green> to <gold>{server}<green>.";
 
     private final Path dataDirectory;
     private final RiveLogger logger;
@@ -97,6 +100,7 @@ public final class ConfigService {
             changed |= removeObsoleteDefaults(previous, defaults, current);
         }
         changed |= merge(defaults, current);
+        changed |= repairBrokenServerSet(defaults, current);
         if (changed) {
             YamlFiles.save(messagesPath, current);
             logger.info("Updated messages.yml with new defaults while keeping custom edits.");
@@ -188,6 +192,21 @@ public final class ConfigService {
             changed = true;
         }
         return changed;
+    }
+
+    static boolean repairBrokenServerSet(Map<String, Object> defaults, Map<String, Object> current) {
+        Map<String, Object> admin = YamlFiles.asMap(current.get("admin"));
+        Object existing = admin.get("server-set");
+        if (existing == null || !BROKEN_SERVER_SET.equals(String.valueOf(existing))) {
+            return false;
+        }
+        Object next = YamlFiles.asMap(defaults.get("admin")).get("server-set");
+        if (next == null) {
+            return false;
+        }
+        admin.put("server-set", copy(next));
+        current.put("admin", admin);
+        return true;
     }
 
     static boolean same(Object left, Object right) {

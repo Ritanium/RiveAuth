@@ -37,6 +37,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     private NetworkCrypto crypto;
     private SpawnManager spawns;
     private JulLogger logger;
+    private DisplayNameService displayNames;
 
     @Override
     public void onEnable() {
@@ -55,9 +56,11 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             this.crypto = new NetworkCrypto(configs.config().sharedSecret());
         }
         this.spawns = new SpawnManager(this);
+        this.displayNames = new DisplayNameService(this);
         getServer().getMessenger().registerIncomingPluginChannel(this, MessageTypes.CHANNEL, this);
         getServer().getMessenger().registerOutgoingPluginChannel(this, MessageTypes.CHANNEL);
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(displayNames, this);
         getServer().getPluginManager().registerEvents(new RestrictionListener(this), this);
         PaperCommands commands = new PaperCommands(this);
         getServer().getPluginManager().registerEvents(commands, this);
@@ -104,6 +107,8 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         } else if (verified.type() == MessageTypes.SPAWN_COMMAND) {
             String command = new String(verified.payload(), StandardCharsets.UTF_8);
             Bukkit.getScheduler().runTask(this, () -> handleSpawnCommand(player, command));
+        } else if (verified.type() == MessageTypes.DISPLAY_REQUEST) {
+            Bukkit.getScheduler().runTask(this, () -> displayNames.reply(player));
         }
     }
 
@@ -113,6 +118,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         states.put(player.getUniqueId(), new PaperAuthState(player.getUniqueId()));
         applyRestrictions(player);
         requestAuthState(player);
+        displayNames.refresh(player);
         Bukkit.getScheduler().runTaskLater(this, () -> {
             PaperAuthState state = states.get(player.getUniqueId());
             if (state != null && !state.authenticated() && configs.config().failClosed()) {
@@ -133,6 +139,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         states.remove(player.getUniqueId());
         hiddenInventories.remove(player.getUniqueId());
         hiddenArmor.remove(player.getUniqueId());
+        displayNames.forget(player.getUniqueId());
     }
 
     public boolean restricted(Player player) {
@@ -148,6 +155,10 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         return spawns;
     }
 
+    NetworkCrypto crypto() {
+        return crypto;
+    }
+
     public Map<String, String> placeholders(Player player) {
         return placeholders(player, Map.of());
     }
@@ -156,6 +167,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         Map<String, String> values = new HashMap<>();
         values.put("player", player == null ? "" : player.getName());
         values.put("username", player == null ? "" : player.getName());
+        values.put("displayname", player == null ? "" : displayNames.current(player));
         values.put("uuid", player == null ? "" : player.getUniqueId().toString());
         values.put("discord", configs.config().discord());
         values.put("version", RiveAuthVersion.VERSION);

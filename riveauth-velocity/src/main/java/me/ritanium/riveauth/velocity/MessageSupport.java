@@ -14,6 +14,7 @@ public final class MessageSupport {
         Map<String, String> values = new HashMap<>();
         values.put("player", player == null ? "" : player);
         values.put("username", player == null ? "" : player);
+        values.put("displayname", player == null ? "" : plugin.displayName(player));
         values.put("discord", plugin.runtime().configs().config().discord());
         values.put("version", me.ritanium.riveauth.RiveAuthVersion.VERSION);
         values.put("server", plugin.runtime().configs().config().authServer());

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 - 2027-01-01
+
+- Copy the live `messages.yml` theme into the shipped defaults, fix the broken `admin.server-set` MiniMessage tag, and migrate unchanged earlier defaults without wiping custom edits.
+- Add `{displayname}`: rank prefix from RiveCore plus the visible name. `{username}` stays the raw name. If RiveCore is missing, `{displayname}` falls back to the raw name.
+- Resolve `{displayname}` on Paper through `ChatService` and `RankService`, then send it to Velocity over the signed `riveauth:main` plugin channel. RiveCore has no Velocity API.
+- Complete every admin subcommand and sub-argument on Velocity and Paper. Player-name arguments list online players. Admin commands stay hidden from players without permission.
+
 ## 1.0.1 - 2027-01-01
 
 - Kick premium Minecraft clients that join the cracked hostname with `premium.cracked-hostname`. `{discord}` is filled from `general.discord`.

@@ -19,6 +19,7 @@ import me.ritanium.riveauth.api.event.RiveAuthOwnershipConflictEvent;
 import me.ritanium.riveauth.auth.AuthOutcome;
 import me.ritanium.riveauth.auth.AuthRuntime;
 import me.ritanium.riveauth.auth.PreLoginDecision;
+import me.ritanium.riveauth.network.DisplayNamePayload;
 import me.ritanium.riveauth.network.MessageTypes;
 import me.ritanium.riveauth.security.NetworkCrypto;
 import me.ritanium.riveauth.util.IpAddresses;
@@ -167,6 +168,7 @@ public final class ConnectionListener {
             }
         }
         plugin.messenger().sendAuthState(player);
+        plugin.messenger().requestDisplayName(player);
         if (pending != null && pending.authenticated()
                 && event.getPreviousServer().isPresent()
                 && event.getPreviousServer().get().getServerInfo().getName()
@@ -201,6 +203,12 @@ public final class ConnectionListener {
         }
         if (verified.type() == MessageTypes.AUTH_REQUEST || verified.type() == MessageTypes.AUTH_CONFIRM) {
             plugin.messenger().sendAuthState(player);
+            plugin.messenger().requestDisplayName(player);
+        } else if (verified.type() == MessageTypes.DISPLAY_NAME) {
+            String displayName = DisplayNamePayload.decode(verified.payload());
+            if (!displayName.isBlank()) {
+                plugin.rememberDisplayName(player.getUniqueId(), player.getUsername(), displayName);
+            }
         }
     }
 

@@ -54,7 +54,7 @@ class MessagesMigrationTest {
         assertFalse(updated.containsKey("help") && YamlFiles.asMap(updated.get("help")).containsKey("player"));
         Object stats = YamlFiles.asMap(updated.get("admin")).get("stats");
         assertTrue(stats instanceof List<?>);
-        assertTrue(String.valueOf(((List<?>) stats).getFirst()).contains("Authentication statistics"));
+        assertTrue(((List<?>) stats).stream().anyMatch(line -> String.valueOf(line).contains("Authentication Statistics")));
         assertTrue(YamlFiles.asMap(updated.get("admin")).containsKey("audit-header"));
         Map<String, Object> premium = YamlFiles.asMap(updated.get("premium"));
         assertTrue(premium.get("cracked-rejected") instanceof List<?>);
@@ -64,7 +64,10 @@ class MessagesMigrationTest {
         assertTrue(premium.get("cracked-hostname") instanceof List<?>);
         List<?> hostname = (List<?>) premium.get("cracked-hostname");
         assertEquals("<red>Premium accounts cannot join the cracked server.", String.valueOf(hostname.get(2)));
-        assertEquals(4, ((Number) updated.get("messages-revision")).intValue());
+        assertEquals(5, ((Number) updated.get("messages-revision")).intValue());
+        Map<String, Object> premiumAfter = YamlFiles.asMap(updated.get("premium"));
+        List<?> hostnameAfter = (List<?>) premiumAfter.get("cracked-hostname");
+        assertTrue(hostnameAfter.stream().anyMatch(line -> String.valueOf(line).contains("premium.localhost")));
     }
 
     @Test
@@ -93,7 +96,37 @@ class MessagesMigrationTest {
         assertTrue(hostname.stream().anyMatch(line -> String.valueOf(line).contains("{discord}")));
         List<?> protectedKick = (List<?>) premium.get("protected");
         assertTrue(protectedKick.stream().anyMatch(line -> String.valueOf(line).contains("registered in our databases")));
-        assertEquals(4, ((Number) updated.get("messages-revision")).intValue());
+        assertEquals(5, ((Number) updated.get("messages-revision")).intValue());
+    }
+
+    @Test
+    void previousRevisionFourDefaultsAreReplacedAndBrokenServerSetIsRepaired() throws Exception {
+        Path messages = dataDir.resolve("messages.yml");
+        String previous;
+        try (InputStream in = MessagesMigrationTest.class.getResourceAsStream("/messages-v4.yml")) {
+            previous = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        Files.writeString(messages, previous
+                .replace("server-set: '{prefix} <#34D399>Set <#FFFFFF>{reason}<#34D399> to <#FFFFFF>{server}<#34D399>.'",
+                        "server-set: '{prefix} <#34D399>Custom set {reason}'"));
+
+        ConfigService configs = new ConfigService(dataDir, new JulLogger(Logger.getLogger("test"), false));
+        configs.load();
+        Map<String, Object> updated = YamlFiles.load(messages);
+        Map<String, Object> admin = YamlFiles.asMap(updated.get("admin"));
+        assertEquals("{prefix} <#34D399>Custom set {reason}", String.valueOf(admin.get("server-set")));
+        assertEquals("{prefix} <green>Successfully authenticated!",
+                String.valueOf(YamlFiles.asMap(updated.get("login")).get("success")));
+        assertEquals(5, ((Number) updated.get("messages-revision")).intValue());
+
+        Files.writeString(messages, """
+                admin:
+                  server-set: '{prefix} <greenSet <gold>{reason}<green> to <gold>{server}<green>.'
+                """);
+        configs.load();
+        Map<String, Object> repaired = YamlFiles.load(messages);
+        assertEquals("{prefix} <green>Set <gold>{reason}<green> to <gold>{server}<green>.",
+                String.valueOf(YamlFiles.asMap(repaired.get("admin")).get("server-set")));
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.velocitypowered.api.proxy.Player;
 import me.ritanium.riveauth.RiveAuthVersion;
 import me.ritanium.riveauth.api.AccountType;
 import me.ritanium.riveauth.auth.AuthService;
+import me.ritanium.riveauth.command.AdminCompletions;
 import me.ritanium.riveauth.database.AccountRecord;
 import me.ritanium.riveauth.database.AuditEntry;
 import me.ritanium.riveauth.database.ConflictRecord;
@@ -23,7 +24,6 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -34,14 +34,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class AdminCommands implements SimpleCommand {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'")
             .withZone(ZoneOffset.UTC);
-    private static final List<String> SUBCOMMANDS = List.of(
-            "help", "info", "accounts", "search", "register", "unregister", "resetpassword",
-            "setpassword", "forcechangepassword", "forcelogout", "lock", "unlock", "rename", "deleteaccount",
-            "session", "premium", "conflicts", "conflict", "attempts", "clearattempts", "ipinfo", "ipblock",
-            "ipunblock", "audit", "stats", "database", "reload", "version", "debug", "confirm", "cancel",
-            "setup", "checksetup", "setspawn", "spawn", "delspawn", "setloginspawn", "setregisterspawn",
-            "setafterspawn", "setauthserver", "setdefaultserver"
-    );
 
     private final RiveAuthVelocityPlugin plugin;
     private final Map<String, PendingAction> pending = new ConcurrentHashMap<>();
@@ -929,17 +921,18 @@ public final class AdminCommands implements SimpleCommand {
         if (!Permissions.canUseAdmin(invocation.source())) {
             return List.of();
         }
-        String[] args = invocation.arguments();
-        if (args.length <= 1) {
-            List<String> allowed = new ArrayList<>();
-            for (String sub : SUBCOMMANDS) {
-                if (canSuggest(invocation.source(), sub)) {
-                    allowed.add(sub);
-                }
-            }
-            return filter(allowed, args.length == 0 ? "" : args[0]);
-        }
-        return List.of();
+        List<String> players = plugin.proxy().getAllPlayers().stream()
+                .map(Player::getUsername)
+                .toList();
+        List<String> servers = plugin.proxy().getAllServers().stream()
+                .map(server -> server.getServerInfo().getName())
+                .toList();
+        return AdminCompletions.velocity(
+                invocation.arguments(),
+                sub -> canSuggest(invocation.source(), sub),
+                players,
+                servers
+        );
     }
 
     private static boolean canSuggest(CommandSource source, String sub) {
@@ -960,17 +953,6 @@ public final class AdminCommands implements SimpleCommand {
             case "debug" -> Permissions.has(source, Permissions.DEBUG);
             default -> Permissions.has(source, Permissions.SPAWN);
         };
-    }
-
-    private static List<String> filter(List<String> values, String prefix) {
-        String lower = prefix.toLowerCase(Locale.ROOT);
-        List<String> result = new ArrayList<>();
-        for (String value : values) {
-            if (value.startsWith(lower)) {
-                result.add(value);
-            }
-        }
-        return result;
     }
 
     private record PendingAction(String action, String[] args, Instant expires) {

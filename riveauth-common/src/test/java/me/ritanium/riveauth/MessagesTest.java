@@ -71,7 +71,7 @@ class MessagesTest {
         assertTrue(plain.contains("RiveMC"));
         assertTrue(plain.contains("You can't join this because it's only for original minecraft"));
         assertTrue(plain.contains("accounts holders, You may join using this IP:"));
-        assertTrue(plain.contains("localhost:25565"));
+        assertTrue(plain.contains("localhost"));
         assertTrue(plain.contains("Discord"));
         assertTrue(plain.contains("https://discord.gg/rivemc"));
         assertFalse(plain.contains("{discord}"));
@@ -95,7 +95,8 @@ class MessagesTest {
 
         assertTrue(plain.contains("RiveMC"));
         assertTrue(plain.contains("Premium accounts cannot join the cracked server."));
-        assertTrue(plain.contains("Please reconnect using the premium address."));
+        assertTrue(plain.contains("Please reconnect using the premium address:"));
+        assertTrue(plain.contains("premium.localhost"));
         assertTrue(plain.contains("Discord"));
         assertTrue(plain.contains("https://discord.gg/rivemc"));
         assertFalse(plain.contains("{discord}"));

@@ -22,7 +22,7 @@ Main command: `/riveauth`, aliases `/ra` and `/rauth`.
 
 Account, session, premium, conflict, audit and database commands run on Velocity. Spawn commands can be run on Paper or forwarded from Velocity to the current backend.
 
-Operators, console, and players with any `riveauth.admin` permission can see and use the command. Other players do not see `/riveauth`, `/ra` or `/rauth` in tab completion. If they type the command or a subcommand they cannot use, the server replies as it would for an unknown command. RiveAuth does not send a permission-denied message in that case.
+Operators, console, and players with any `riveauth.admin` permission can see and use the command. Other players do not see `/riveauth`, `/ra` or `/rauth` in tab completion. Tab completion lists every permitted subcommand and nested argument. When an argument needs a player name, online player names are suggested. If they type the command or a subcommand they cannot use, the server replies as it would for an unknown command. RiveAuth does not send a permission-denied message in that case.
 
 Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` aborts the pending action.
 

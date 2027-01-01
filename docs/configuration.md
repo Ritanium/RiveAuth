@@ -47,7 +47,7 @@ Even if offline fallback is enabled, a failed premium login is not converted int
 
 ## Messages
 
-All player-facing and admin command responses are MiniMessage strings in `messages.yml`. Defaults use named colours, HEX colours and gradients. Placeholders include `{player}`, `{username}`, `{uuid}`, `{server}`, `{time}`, `{remaining}`, `{attempts}`, `{discord}`, `{account_type}`, `{version}`, `{reason}`, `{prefix}`, `{page}`, `{pages}`, `{total}`, `{locked}`, `{ip}`, `{blocked}`, `{accounts}`, `{premium}`, `{cracked}`, `{sessions}`, `{conflicts}`, `{actor}`, `{action}` and `{details}`. User-controlled values are escaped before MiniMessage parsing.
+All player-facing and admin command responses are MiniMessage strings in `messages.yml`. Defaults use named colours, HEX colours and gradients. Placeholders include `{player}`, `{username}`, `{displayname}`, `{uuid}`, `{server}`, `{time}`, `{remaining}`, `{attempts}`, `{discord}`, `{account_type}`, `{version}`, `{reason}`, `{prefix}`, `{page}`, `{pages}`, `{total}`, `{locked}`, `{ip}`, `{blocked}`, `{accounts}`, `{premium}`, `{cracked}`, `{sessions}`, `{conflicts}`, `{actor}`, `{action}` and `{details}`. `{username}` is the raw Minecraft name. `{displayname}` is the RiveCore rank prefix followed by the visible name. If RiveCore is missing, `{displayname}` falls back to the raw name. User-controlled values are escaped before MiniMessage parsing. Rank prefixes inside `{displayname}` are treated as MiniMessage.
 
 Command syntax such as `/login <password>` is written as literal text in the default messages.
 

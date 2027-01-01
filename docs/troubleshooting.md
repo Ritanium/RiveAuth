@@ -49,7 +49,11 @@ That is expected for players who are not operators and do not have a `riveauth.a
 
 ## Messages did not change after update
 
-Restart the server or run `/ra reload`. Unchanged default values in `messages.yml` are updated automatically. Custom message edits are left in place.
+Restart the server or run `/ra reload`. Unchanged default values in `messages.yml` are updated automatically. Custom message edits are left in place. The broken `admin.server-set` tag `<greenSet` is repaired to `<green>Set` when that exact value is still present.
+
+## `{displayname}` shows only the raw name
+
+Paper fills `{displayname}` from RiveCore `RankService.primary` and `ChatService.appearance`. Confirm RiveCore is enabled on the backend the player is on, then wait for the signed plugin message to reach Velocity. If RiveCore is missing, the raw name is expected.
 
 ## Sessions do not restore
 

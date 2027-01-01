@@ -31,6 +31,11 @@ public final class BackendMessenger {
         player.getCurrentServer().ifPresent(connection -> connection.sendPluginMessage(CHANNEL, signed));
     }
 
+    public void requestDisplayName(Player player) {
+        byte[] signed = plugin.runtime().crypto().sign(MessageTypes.DISPLAY_REQUEST, player.getUniqueId(), new byte[]{1});
+        player.getCurrentServer().ifPresent(connection -> connection.sendPluginMessage(CHANNEL, signed));
+    }
+
     public void sendSpawnCommand(Player player, String command) {
         byte[] signed = plugin.runtime().crypto().sign(
                 MessageTypes.SPAWN_COMMAND,

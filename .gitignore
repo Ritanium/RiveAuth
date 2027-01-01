@@ -21,6 +21,7 @@ bin/
 *.class
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
+!riveauth-paper/libs/rive-api-0.1.0-dev.jar
 hs_err_pid*
 replay_pid*
 

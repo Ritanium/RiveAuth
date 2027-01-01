@@ -1,6 +1,7 @@
 package me.ritanium.riveauth.paper;
 
 import me.ritanium.riveauth.command.AdminAccess;
+import me.ritanium.riveauth.command.AdminCompletions;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -10,17 +11,11 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerCommandSendEvent;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 public final class PaperCommands implements CommandExecutor, TabCompleter, Listener {
-    private static final List<String> SUBCOMMANDS = List.of(
-            "help", "setup", "setspawn", "spawn", "delspawn", "setloginspawn",
-            "setregisterspawn", "setafterspawn", "checksetup", "reload"
-    );
-
     private final RiveAuthPaperPlugin plugin;
 
     public PaperCommands(RiveAuthPaperPlugin plugin) {
@@ -90,24 +85,26 @@ public final class PaperCommands implements CommandExecutor, TabCompleter, Liste
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!PaperPermissions.canUseAdmin(sender) || args.length != 1) {
+        String name = command.getName().toLowerCase(Locale.ROOT);
+        if (!name.equals("riveauth") && !name.equals("ra") && !name.equals("rauth")) {
             return List.of();
         }
-        String prefix = args[0].toLowerCase(Locale.ROOT);
-        List<String> result = new ArrayList<>();
-        for (String sub : SUBCOMMANDS) {
-            if (!sub.startsWith(prefix)) {
-                continue;
-            }
-            if (sub.equals("reload") && !PaperPermissions.canUse(sender, "riveauth.admin.reload")) {
-                continue;
-            }
-            if (!sub.equals("reload") && !sub.equals("help") && !PaperPermissions.canUse(sender, "riveauth.admin.spawn")) {
-                continue;
-            }
-            result.add(sub);
+        if (!PaperPermissions.canUseAdmin(sender)) {
+            return List.of();
         }
-        return result;
+        return AdminCompletions.paper(args, sub -> canSuggest(sender, sub));
+    }
+
+    private static boolean canSuggest(CommandSender sender, String sub) {
+        if (sub.equals("help")) {
+            return true;
+        }
+        if (sub.equals("reload")) {
+            return PaperPermissions.canUse(sender, "riveauth.admin.reload")
+                    || PaperPermissions.canUse(sender, "riveauth.admin");
+        }
+        return PaperPermissions.canUse(sender, "riveauth.admin.spawn")
+                || PaperPermissions.canUse(sender, "riveauth.admin");
     }
 
     @EventHandler

@@ -17,9 +17,10 @@ public final class Placeholders {
         String result = template;
         for (Map.Entry<String, String> entry : values.entrySet()) {
             String raw = entry.getValue() == null ? "" : entry.getValue();
-            // Prefix is a trusted MiniMessage template and may contain HEX/gradient tags.
-            // Never escape it, or <#RRGGBB> and <color:#RRGGBB> are shown raw.
-            String safe = "prefix".equals(entry.getKey()) ? raw : escape(raw);
+            // Prefix and displayname are trusted MiniMessage templates and may contain HEX/gradient tags.
+            // Never escape them, or <#RRGGBB> and <color:#RRGGBB> are shown raw.
+            // DisplayNames.format already escapes the player name inside displayname.
+            String safe = "prefix".equals(entry.getKey()) || "displayname".equals(entry.getKey()) ? raw : escape(raw);
             result = result.replace("{" + entry.getKey() + "}", safe);
         }
         return result;

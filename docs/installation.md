@@ -7,7 +7,7 @@
 - Paper 26.4.1. The current API artifact is `26.4.1.build.94-beta`.
 - Optional MySQL or MariaDB for multi-server databases. SQLite is the default.
 
-RiveAuth 1.0.1 is built for this stack. Do not install it on older Paper or Velocity builds.
+RiveAuth 1.0.2 is built for this stack. Do not install it on older Paper or Velocity builds.
 
 ## Files
 

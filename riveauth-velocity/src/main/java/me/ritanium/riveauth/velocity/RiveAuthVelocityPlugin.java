@@ -33,6 +33,8 @@ public final class RiveAuthVelocityPlugin {
     private final Path dataDirectory;
     private final Slf4jLogger logger;
     private final Map<UUID, PendingAuth> pending = new ConcurrentHashMap<>();
+    private final Map<UUID, String> displayNames = new ConcurrentHashMap<>();
+    private final Map<String, UUID> displayNameIndex = new ConcurrentHashMap<>();
 
     private AuthRuntime runtime;
     private BackendMessenger messenger;
@@ -115,6 +117,39 @@ public final class RiveAuthVelocityPlugin {
     }
 
     public void removePending(UUID id) {
-        pending.remove(id);
+        PendingAuth removed = pending.remove(id);
+        displayNames.remove(id);
+        if (removed != null) {
+            displayNameIndex.remove(removed.username().toLowerCase(java.util.Locale.ROOT));
+        } else {
+            displayNameIndex.values().removeIf(id::equals);
+        }
+    }
+
+    public void rememberDisplayName(UUID id, String username, String displayName) {
+        if (id == null || displayName == null || displayName.isBlank()) {
+            return;
+        }
+        displayNames.put(id, displayName);
+        if (username != null && !username.isBlank()) {
+            displayNameIndex.put(username.toLowerCase(java.util.Locale.ROOT), id);
+        }
+    }
+
+    public String displayName(String username) {
+        if (username == null || username.isBlank() || "CONSOLE".equals(username)) {
+            return username == null ? "" : username;
+        }
+        UUID id = displayNameIndex.get(username.toLowerCase(java.util.Locale.ROOT));
+        if (id == null) {
+            id = proxy.getPlayer(username).map(player -> player.getUniqueId()).orElse(null);
+        }
+        if (id != null) {
+            String cached = displayNames.get(id);
+            if (cached != null && !cached.isBlank()) {
+                return cached;
+            }
+        }
+        return me.ritanium.riveauth.util.DisplayNames.fallback(username);
     }
 }
