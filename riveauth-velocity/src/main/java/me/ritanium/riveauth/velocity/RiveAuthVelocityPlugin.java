@@ -35,6 +35,8 @@ public final class RiveAuthVelocityPlugin {
     private final Map<UUID, PendingAuth> pending = new ConcurrentHashMap<>();
     private final Map<UUID, String> displayNames = new ConcurrentHashMap<>();
     private final Map<String, UUID> displayNameIndex = new ConcurrentHashMap<>();
+    private final Map<String, String> subjectDisplayNames = new ConcurrentHashMap<>();
+    private final Map<String, java.util.concurrent.CompletableFuture<String>> pendingLookups = new ConcurrentHashMap<>();
 
     private AuthRuntime runtime;
     private BackendMessenger messenger;
@@ -120,7 +122,9 @@ public final class RiveAuthVelocityPlugin {
         PendingAuth removed = pending.remove(id);
         displayNames.remove(id);
         if (removed != null) {
-            displayNameIndex.remove(removed.username().toLowerCase(java.util.Locale.ROOT));
+            String key = removed.username().toLowerCase(java.util.Locale.ROOT);
+            displayNameIndex.remove(key);
+            subjectDisplayNames.remove(key);
         } else {
             displayNameIndex.values().removeIf(id::equals);
         }
@@ -132,15 +136,69 @@ public final class RiveAuthVelocityPlugin {
         }
         displayNames.put(id, displayName);
         if (username != null && !username.isBlank()) {
-            displayNameIndex.put(username.toLowerCase(java.util.Locale.ROOT), id);
+            String key = username.toLowerCase(java.util.Locale.ROOT);
+            displayNameIndex.put(key, id);
+            subjectDisplayNames.put(key, displayName);
+            completeLookup(key, displayName);
         }
     }
 
+    public void rememberSubjectDisplayName(String username, String displayName) {
+        if (username == null || username.isBlank() || displayName == null || displayName.isBlank()) {
+            return;
+        }
+        String key = username.toLowerCase(java.util.Locale.ROOT);
+        subjectDisplayNames.put(key, displayName);
+        proxy.getPlayer(username).ifPresent(player -> {
+            displayNames.put(player.getUniqueId(), displayName);
+            displayNameIndex.put(key, player.getUniqueId());
+        });
+        completeLookup(key, displayName);
+    }
+
     public String displayName(String username) {
+        return resolveDisplayName(username, null, null);
+    }
+
+    public String resolveDisplayName(String username, UUID accountId, com.velocitypowered.api.command.CommandSource requester) {
         if (username == null || username.isBlank() || "CONSOLE".equals(username)) {
             return username == null ? "" : username;
         }
-        UUID id = displayNameIndex.get(username.toLowerCase(java.util.Locale.ROOT));
+        String key = username.toLowerCase(java.util.Locale.ROOT);
+        String cached = cachedDisplayNameOrNull(key, username);
+        if (cached != null) {
+            return cached;
+        }
+        UUID targetId = accountId;
+        if (targetId == null) {
+            targetId = displayNameIndex.get(key);
+        }
+        if (targetId == null) {
+            targetId = proxy.getPlayer(username).map(player -> player.getUniqueId()).orElse(null);
+        }
+        com.velocitypowered.api.proxy.Player connection = lookupConnection(username, requester);
+        if (connection != null && targetId != null && messenger != null) {
+            java.util.concurrent.CompletableFuture<String> pending = new java.util.concurrent.CompletableFuture<>();
+            pendingLookups.put(key, pending);
+            messenger.requestDisplayLookup(connection, targetId, username);
+            try {
+                String resolved = pending.get(750, java.util.concurrent.TimeUnit.MILLISECONDS);
+                if (resolved != null && !resolved.isBlank()) {
+                    return resolved;
+                }
+            } catch (Exception ignored) {
+                pendingLookups.remove(key, pending);
+            }
+        }
+        return me.ritanium.riveauth.util.DisplayNames.fallback(username);
+    }
+
+    private String cachedDisplayNameOrNull(String key, String username) {
+        String subject = subjectDisplayNames.get(key);
+        if (subject != null && !subject.isBlank()) {
+            return subject;
+        }
+        UUID id = displayNameIndex.get(key);
         if (id == null) {
             id = proxy.getPlayer(username).map(player -> player.getUniqueId()).orElse(null);
         }
@@ -150,6 +208,29 @@ public final class RiveAuthVelocityPlugin {
                 return cached;
             }
         }
-        return me.ritanium.riveauth.util.DisplayNames.fallback(username);
+        return null;
+    }
+
+    private com.velocitypowered.api.proxy.Player lookupConnection(
+            String username,
+            com.velocitypowered.api.command.CommandSource requester
+    ) {
+        if (requester instanceof com.velocitypowered.api.proxy.Player player
+                && player.getCurrentServer().isPresent()) {
+            return player;
+        }
+        return proxy.getPlayer(username)
+                .filter(player -> player.getCurrentServer().isPresent())
+                .orElseGet(() -> proxy.getAllPlayers().stream()
+                        .filter(player -> player.getCurrentServer().isPresent())
+                        .findFirst()
+                        .orElse(null));
+    }
+
+    private void completeLookup(String key, String displayName) {
+        java.util.concurrent.CompletableFuture<String> pending = pendingLookups.remove(key);
+        if (pending != null) {
+            pending.complete(displayName);
+        }
     }
 }

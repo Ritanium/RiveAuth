@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 - 2027-01-01
+
+- Fix `{displayname}` on admin commands such as `/ra info <player>` so it uses the requested player's username and that player's RiveCore rank prefix, not the command sender.
+- Join the rank prefix and username with no space. `{username}` stays the raw requested name.
+
 ## 1.0.2 - 2027-01-01
 
 - Copy the live `messages.yml` theme into the shipped defaults, fix the broken `admin.server-set` MiniMessage tag, and migrate unchanged earlier defaults without wiping custom edits.

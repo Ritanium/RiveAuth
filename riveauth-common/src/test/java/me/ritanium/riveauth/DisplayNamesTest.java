@@ -16,9 +16,9 @@ class DisplayNamesTest {
     @Test
     void prefixIsPlacedBeforeTheEscapedName() {
         assertEquals("Steve", DisplayNames.format("", "Steve"));
-        assertEquals("<gold>[VIP] Steve", DisplayNames.format("<gold>[VIP]", "Steve"));
-        assertEquals("<reset><red>[Admin] Alex", DisplayNames.format("&c[Admin]", "Alex"));
-        assertEquals("<gold>[VIP] Steve", DisplayNames.format("<gold>[VIP] ", "Steve"));
+        assertEquals("<gold>[VIP]Steve", DisplayNames.format("<gold>[VIP]", "Steve"));
+        assertEquals("<reset><red>[Admin]Alex", DisplayNames.format("&c[Admin]", "Alex"));
+        assertEquals("<gold>[VIP]Steve", DisplayNames.format("<gold>[VIP] ", "Steve"));
     }
 
     @Test
@@ -33,10 +33,10 @@ class DisplayNamesTest {
         );
         String plain = PlainTextComponentSerializer.plainText()
                 .serialize(Messages.deserialize(rendered));
-        assertTrue(rendered.contains("<gold>[VIP] Steve"));
+        assertTrue(rendered.contains("<gold>[VIP]Steve"));
         assertTrue(rendered.contains("/ Steve"));
         assertFalse(rendered.contains("\\<gold\\>"));
-        assertTrue(plain.contains("[VIP] Steve"));
+        assertTrue(plain.contains("[VIP]Steve"));
         assertFalse(plain.contains("<gold>"));
     }
 }

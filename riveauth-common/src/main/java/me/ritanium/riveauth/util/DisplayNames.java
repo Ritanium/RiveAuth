@@ -28,9 +28,6 @@ public final class DisplayNames {
         if (markup.isEmpty()) {
             return safeName;
         }
-        if (!markup.endsWith(" ")) {
-            markup = markup + " ";
-        }
         return markup + safeName;
     }
 

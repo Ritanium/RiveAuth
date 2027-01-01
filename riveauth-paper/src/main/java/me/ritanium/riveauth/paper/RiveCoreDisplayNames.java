@@ -13,6 +13,7 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
@@ -24,40 +25,45 @@ final class RiveCoreDisplayNames {
     }
 
     static CompletionStage<String> resolve(Player player) {
-        String username = player.getName();
-        String visible = visibleName(player, username);
+        return resolve(player.getUniqueId(), player.getName(), player);
+    }
+
+    static CompletionStage<String> resolve(UUID playerId, String username, Player online) {
+        String name = username == null || username.isBlank()
+                ? (online == null ? "" : online.getName())
+                : username;
+        // ChatService confirms the local appearance snapshot when the player is visible.
+        visibleName(playerId, name);
         RankService ranks = load(RankService.class);
         if (ranks == null) {
-            return CompletableFuture.completedFuture(DisplayNames.format("", visible));
+            return CompletableFuture.completedFuture(DisplayNames.format("", name));
         }
         Map<String, String> context = new HashMap<>();
         context.put("server", serverId());
-        if (player.getWorld() != null) {
-            context.put("world", player.getWorld().getName().toLowerCase(Locale.ROOT));
+        if (online != null && online.getWorld() != null) {
+            context.put("world", online.getWorld().getName().toLowerCase(Locale.ROOT));
         }
         try {
-            return ranks.primary(player.getUniqueId(), Map.copyOf(context))
+            return ranks.primary(playerId, Map.copyOf(context))
                     .handle((definition, error) -> {
                         if (error != null || definition == null) {
-                            return DisplayNames.format("", visible);
+                            return DisplayNames.format("", name);
                         }
-                        return DisplayNames.format(definition.prefix(), visible);
+                        return DisplayNames.format(definition.prefix(), name);
                     });
         } catch (RuntimeException ex) {
-            return CompletableFuture.completedFuture(DisplayNames.format("", visible));
+            return CompletableFuture.completedFuture(DisplayNames.format("", name));
         }
     }
 
-    private static String visibleName(Player player, String fallback) {
+    private static String visibleName(UUID playerId, String fallback) {
         ChatService chat = load(ChatService.class);
         if (chat == null) {
             return fallback;
         }
         try {
-            return chat.appearance(player.getUniqueId())
-                    .map(ChatService.Appearance::displayName)
-                    .filter(name -> name != null && !name.isBlank())
-                    .orElse(fallback);
+            chat.appearance(playerId);
+            return fallback;
         } catch (RuntimeException ex) {
             return fallback;
         }

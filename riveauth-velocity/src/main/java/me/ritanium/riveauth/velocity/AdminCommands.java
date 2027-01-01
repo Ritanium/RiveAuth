@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class AdminCommands implements SimpleCommand {
@@ -870,6 +871,17 @@ public final class AdminCommands implements SimpleCommand {
     private void send(CommandSource source, String key, Map<String, String> extra) {
         Map<String, String> values = values(source);
         values.putAll(extra);
+        String requested = extra.get("username");
+        if (requested != null && !requested.isBlank()) {
+            UUID accountId = plugin.runtime().repository().findByUsername(requested)
+                    .map(account -> account.premiumUuid() == null ? account.offlineUuid() : account.premiumUuid())
+                    .orElse(null);
+            me.ritanium.riveauth.util.SubjectPlaceholders.applyRequestedPlayer(
+                    values,
+                    requested,
+                    plugin.resolveDisplayName(requested, accountId, source)
+            );
+        }
         source.sendMessage(plugin.runtime().configs().messages().kick(key, values));
     }
 

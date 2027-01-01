@@ -60,7 +60,7 @@ Bind Paper to localhost or a private interface. Do not expose backend ports. Dir
 
 Grant LuckPerms nodes on the proxy. Account, session, premium and database commands execute on Velocity. A Paper-only admin node cannot manage accounts.
 
-Velocity has no RiveCore rank API. `{displayname}` on proxy messages uses the value Paper last sent for that player. Until Paper replies, `{displayname}` is the raw name.
+Velocity has no RiveCore rank API. `{displayname}` on proxy messages uses the value Paper sent for that player. Admin commands that name another player look up that player's display name. Until Paper replies, `{displayname}` is the raw requested name.
 
 ## Single proxy
 

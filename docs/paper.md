@@ -2,7 +2,7 @@
 
 Install `RiveAuth-Paper.jar` on every backend, including lobby and minigame servers. A gameplay server without the Paper plugin will not freeze unauthenticated players if they somehow arrive there.
 
-RiveCore is optional. When it is present, Paper reads `ChatService` and `RankService` and fills `{displayname}` with the rank prefix plus the visible name. Paper then sends that value to Velocity on `riveauth:main`. Do not shade RiveCore into RiveAuth. If RiveCore is absent, `{displayname}` is the raw name.
+RiveCore is optional. When it is present, Paper reads `ChatService` and `RankService` and fills `{displayname}` with the rank prefix immediately followed by that player's username. Paper then sends that value to Velocity on `riveauth:main`. Admin lookups for another player are resolved on Paper and returned as that player's display name. Do not shade RiveCore into RiveAuth. If RiveCore is absent, `{displayname}` is the raw name.
 
 ## server.properties
 

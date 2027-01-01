@@ -109,6 +109,12 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             Bukkit.getScheduler().runTask(this, () -> handleSpawnCommand(player, command));
         } else if (verified.type() == MessageTypes.DISPLAY_REQUEST) {
             Bukkit.getScheduler().runTask(this, () -> displayNames.reply(player));
+        } else if (verified.type() == MessageTypes.DISPLAY_LOOKUP) {
+            me.ritanium.riveauth.network.DisplayNamePayload.Lookup lookup =
+                    me.ritanium.riveauth.network.DisplayNamePayload.decodeLookup(verified.payload());
+            if (lookup != null) {
+                Bukkit.getScheduler().runTask(this, () -> displayNames.replyLookup(player, lookup.playerId(), lookup.username()));
+            }
         }
     }
 

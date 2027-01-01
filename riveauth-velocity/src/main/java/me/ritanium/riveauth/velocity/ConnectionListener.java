@@ -209,6 +209,11 @@ public final class ConnectionListener {
             if (!displayName.isBlank()) {
                 plugin.rememberDisplayName(player.getUniqueId(), player.getUsername(), displayName);
             }
+        } else if (verified.type() == MessageTypes.DISPLAY_SUBJECT) {
+            DisplayNamePayload.Subject subject = DisplayNamePayload.decodeSubject(verified.payload());
+            if (subject != null && !subject.displayName().isBlank()) {
+                plugin.rememberSubjectDisplayName(subject.username(), subject.displayName());
+            }
         }
     }
 

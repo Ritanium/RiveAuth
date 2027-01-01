@@ -63,6 +63,35 @@ final class DisplayNameService implements Listener {
         refresh(player);
     }
 
+    void replyLookup(Player connection, UUID targetId, String username) {
+        if (connection == null || targetId == null || username == null || username.isBlank()) {
+            return;
+        }
+        Player online = Bukkit.getPlayer(targetId);
+        if (online == null) {
+            online = Bukkit.getPlayerExact(username);
+        }
+        if (!riveCorePresent()) {
+            sendSubject(connection, username, DisplayNames.fallback(username));
+            return;
+        }
+        Player subject = online;
+        try {
+            RiveCoreDisplayNames.resolve(targetId, username, subject).whenComplete((value, error) ->
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        String resolved = error != null || value == null || value.isBlank()
+                                ? DisplayNames.fallback(username)
+                                : value;
+                        if (subject != null && subject.isOnline()) {
+                            cache.put(subject.getUniqueId(), resolved);
+                        }
+                        sendSubject(connection, username, resolved);
+                    }));
+        } catch (Throwable ex) {
+            sendSubject(connection, username, DisplayNames.fallback(username));
+        }
+    }
+
     @EventHandler
     public void onServiceRegister(ServiceRegisterEvent event) {
         if (!riveCorePresent()) {
@@ -95,6 +124,22 @@ final class DisplayNameService implements Listener {
             player.sendPluginMessage(plugin, MessageTypes.CHANNEL, signed);
         } catch (RuntimeException ex) {
             plugin.getLogger().warning("Unable to send display name for " + player.getName());
+        }
+    }
+
+    private void sendSubject(Player connection, String username, String displayName) {
+        if (plugin.crypto() == null) {
+            return;
+        }
+        try {
+            byte[] signed = plugin.crypto().sign(
+                    MessageTypes.DISPLAY_SUBJECT,
+                    connection.getUniqueId(),
+                    DisplayNamePayload.encodeSubject(username, displayName)
+            );
+            connection.sendPluginMessage(plugin, MessageTypes.CHANNEL, signed);
+        } catch (RuntimeException ex) {
+            plugin.getLogger().warning("Unable to send display name for " + username);
         }
     }
 
