@@ -1,6 +1,7 @@
 package me.ritanium.riveauth.paper;
 
 import dev.rive.api.ChatService;
+import dev.rive.api.ProfileService;
 import dev.rive.api.RankService;
 import me.ritanium.riveauth.util.DisplayNames;
 import org.bukkit.Bukkit;
@@ -46,13 +47,46 @@ final class RiveCoreDisplayNames {
         try {
             return ranks.primary(playerId, Map.copyOf(context))
                     .handle((definition, error) -> {
-                        if (error != null || definition == null) {
+                        if (error != null || definition == null || definition.prefix() == null || definition.prefix().isBlank()) {
                             return DisplayNames.format("", name);
                         }
                         return DisplayNames.format(definition.prefix(), name);
+                    })
+                    .thenCompose(resolved -> {
+                        if (DisplayNames.hasPrefix(resolved, name)) {
+                            return CompletableFuture.completedFuture(resolved);
+                        }
+                        return lookupByUsername(ranks, name, context);
                     });
         } catch (RuntimeException ex) {
-            return CompletableFuture.completedFuture(DisplayNames.format("", name));
+            return lookupByUsername(ranks, name, context);
+        }
+    }
+
+    private static CompletionStage<String> lookupByUsername(
+            RankService ranks,
+            String username,
+            Map<String, String> context
+    ) {
+        ProfileService profiles = load(ProfileService.class);
+        if (profiles == null) {
+            return CompletableFuture.completedFuture(DisplayNames.fallback(username));
+        }
+        try {
+            return profiles.lookup(username).thenCompose(found -> {
+                if (found == null || found.isEmpty()) {
+                    return CompletableFuture.completedFuture(DisplayNames.fallback(username));
+                }
+                return ranks.primary(found.get().id(), Map.copyOf(context))
+                        .handle((definition, error) -> {
+                            if (error != null || definition == null) {
+                                return DisplayNames.fallback(username);
+                            }
+                            return DisplayNames.format(definition.prefix(), username);
+                        });
+            }).exceptionally(error -> DisplayNames.fallback(username));
+        } catch (RuntimeException ex) {
+            return CompletableFuture.completedFuture(DisplayNames.fallback(username));
         }
     }
 

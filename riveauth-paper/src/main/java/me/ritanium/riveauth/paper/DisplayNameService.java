@@ -81,7 +81,10 @@ final class DisplayNameService implements Listener {
                     Bukkit.getScheduler().runTask(plugin, () -> {
                         String resolved = error != null || value == null || value.isBlank()
                                 ? DisplayNames.fallback(username)
-                                : value;
+                                : DisplayNames.preferPrefixed(value, username);
+                        if (!DisplayNames.hasPrefix(resolved, username)) {
+                            resolved = DisplayNames.fallback(username);
+                        }
                         if (subject != null && subject.isOnline()) {
                             cache.put(subject.getUniqueId(), resolved);
                         }

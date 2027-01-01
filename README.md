@@ -6,7 +6,7 @@ RiveAuth is a production authentication plugin for Velocity networks with Paper 
 - Paper API: 26.4.1.build.94-beta
 - Velocity: 4.4.1
 - Java: 25
-- Version: 1.0.3
+- Version: 1.0.4
 - Author: R1tanium (`me.ritanium`)
 
 ## Features

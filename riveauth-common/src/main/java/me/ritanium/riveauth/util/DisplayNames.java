@@ -35,6 +35,21 @@ public final class DisplayNames {
         return format("", username);
     }
 
+    public static boolean hasPrefix(String displayName, String username) {
+        if (displayName == null || displayName.isBlank()) {
+            return false;
+        }
+        String raw = username == null ? "" : username;
+        return !displayName.equals(raw) && !displayName.equals(fallback(raw));
+    }
+
+    public static String preferPrefixed(String candidate, String username) {
+        if (hasPrefix(candidate, username)) {
+            return candidate;
+        }
+        return fallback(username);
+    }
+
     static String markup(String source) {
         if (source == null || source.isEmpty()) {
             return "";

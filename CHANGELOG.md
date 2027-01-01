@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4 - 2027-01-01
+
+- Fix `{displayname}` for another player so Velocity loads that player's RiveCore rank prefix, including when the target is online on another backend or offline and RiveCore can still resolve the UUID or username.
+- Keep the raw username when the target is offline and no prefix can be resolved. Do not fall back to the command sender's prefix.
+
 ## 1.0.3 - 2027-01-01
 
 - Fix `{displayname}` on admin commands such as `/ra info <player>` so it uses the requested player's username and that player's RiveCore rank prefix, not the command sender.

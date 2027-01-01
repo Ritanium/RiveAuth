@@ -873,13 +873,22 @@ public final class AdminCommands implements SimpleCommand {
         values.putAll(extra);
         String requested = extra.get("username");
         if (requested != null && !requested.isBlank()) {
-            UUID accountId = plugin.runtime().repository().findByUsername(requested)
-                    .map(account -> account.premiumUuid() == null ? account.offlineUuid() : account.premiumUuid())
-                    .orElse(null);
+            java.util.List<UUID> accountIds = plugin.runtime().repository().findByUsername(requested)
+                    .map(account -> {
+                        java.util.List<UUID> ids = new java.util.ArrayList<>();
+                        if (account.premiumUuid() != null) {
+                            ids.add(account.premiumUuid());
+                        }
+                        if (account.offlineUuid() != null) {
+                            ids.add(account.offlineUuid());
+                        }
+                        return ids;
+                    })
+                    .orElse(java.util.List.of());
             me.ritanium.riveauth.util.SubjectPlaceholders.applyRequestedPlayer(
                     values,
                     requested,
-                    plugin.resolveDisplayName(requested, accountId, source)
+                    plugin.resolveDisplayName(requested, accountIds, source)
             );
         }
         source.sendMessage(plugin.runtime().configs().messages().kick(key, values));
