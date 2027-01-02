@@ -159,7 +159,8 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             if (state != null && !state.authenticated() && configs.config().failClosed() && authServer()) {
                 applyRestrictions(player);
                 spawns.teleportAuth(player, state.registered());
-                if (state.confirmed() && !state.premium() && !state.prompted()) {
+                if (JoinPresentation.paperSendsJoinPrompt()
+                        && state.confirmed() && !state.premium() && !state.prompted()) {
                     showPrompt(player, state.registered());
                     state.markPrompted();
                 }
@@ -266,7 +267,8 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         } else if (authServer()) {
             applyRestrictions(player);
             spawns.teleportAuth(player, state.registered());
-            if (!state.premium()
+            if (JoinPresentation.paperSendsJoinPrompt()
+                    && !state.premium()
                     && AuthChallenge.shouldPrompt(state.authenticated(), wasConfirmed, wasAuthenticated)
                     && !state.prompted()) {
                 showPrompt(player, state.registered());

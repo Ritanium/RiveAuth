@@ -176,7 +176,7 @@ public final class RiveConfig {
     }
 
     public int reminderIntervalSeconds() {
-        return integer("authentication.reminder-interval", 5);
+        return integer("authentication.reminder-interval", 10);
     }
 
     public boolean titlesEnabled() {

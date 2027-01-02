@@ -38,6 +38,7 @@ Reload does apply messages, timeouts, session flags that are read live, and rest
 
 - Session duration: 28800 seconds
 - Authentication timeout: 60 seconds
+- Reminder interval: 10 seconds
 - Password length: 8 to 64
 - Hashing: Argon2id
 - Cracked hostname: `cracked.localhost`

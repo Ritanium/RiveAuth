@@ -17,8 +17,11 @@ class RegisterJoinTest {
         assertEquals(AuthOutcome.Status.NEED_REGISTER, outcome.status());
         assertFalse(JoinPresentation.registeredForPrompt(outcome));
         assertEquals("register.required", JoinPresentation.joinRequiredKey(outcome));
+        assertEquals("register.reminder", JoinPresentation.joinPromptKey(outcome));
         assertEquals("register.required", AuthChallenge.requiredKey(false));
         assertEquals("register.reminder", AuthChallenge.reminderKey(false));
+        assertFalse(JoinPresentation.paperSendsJoinPrompt());
+        assertEquals(10, JoinPresentation.reminderIntervalSeconds());
 
         assertFalse(JoinPresentation.announceUnauthenticatedOnAuthJoin(false, false));
         assertTrue(JoinPresentation.announceUnauthenticatedOnAuthJoin(false, true));

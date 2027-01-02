@@ -44,6 +44,23 @@ public final class JoinPresentation {
         return AuthChallenge.requiredKey(registeredForPrompt(outcome));
     }
 
+    /**
+     * The live register prompt is red on {@code register.reminder}.
+     * {@code register.required} is green, so the single join prompt uses the
+     * reminder key and Paper does not send a second copy.
+     */
+    public static String joinPromptKey(AuthOutcome outcome) {
+        return AuthChallenge.reminderKey(registeredForPrompt(outcome));
+    }
+
+    public static boolean paperSendsJoinPrompt() {
+        return false;
+    }
+
+    public static int reminderIntervalSeconds() {
+        return 10;
+    }
+
     public static String messageKey(AuthOutcome outcome) {
         if (outcome == null || outcome.messageKey() == null || outcome.messageKey().isBlank()) {
             return "login.success";

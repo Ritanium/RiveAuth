@@ -363,7 +363,7 @@ public final class ConnectionListener {
         challenge.onAuthServer(false);
         boolean registered = JoinPresentation.registeredForPrompt(pending.outcome());
         if (!alreadyRunning) {
-            sendAuthPrompt(player, registered, true);
+            sendAuthPrompt(player, registered, false);
         }
         scheduleReminders(player, true);
     }
@@ -434,7 +434,7 @@ public final class ConnectionListener {
         if (!challenge.remindersRunning()) {
             challenge.startReminders();
         }
-        int interval = Math.max(3, plugin.runtime().configs().config().reminderIntervalSeconds());
+        int interval = JoinPresentation.reminderIntervalSeconds();
         ScheduledTask scheduled = plugin.proxy().getScheduler().buildTask(plugin, task -> {
             PendingAuth pending = plugin.pending(player.getUniqueId());
             if (pending == null || pending.authenticated() || !player.isActive()
@@ -449,7 +449,7 @@ public final class ConnectionListener {
             }
             boolean registered = JoinPresentation.registeredForPrompt(pending.outcome());
             sendAuthPrompt(player, registered, false);
-        }).repeat(Duration.ofSeconds(interval)).schedule();
+        }).delay(Duration.ofSeconds(interval)).repeat(Duration.ofSeconds(interval)).schedule();
         reminderTasks.put(player.getUniqueId(), scheduled);
     }
 

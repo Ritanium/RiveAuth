@@ -2,8 +2,10 @@
 
 ## 1.1.7 - 2027-01-02
 
-- Send `register.required` when a player who must register joins the auth server, and keep register reminders running while they still need to register.
+- Send the register prompt when a player who must register joins the auth server, and keep register reminders running while they still need to register.
 - Start auth-server join prompts and reminders from the server the player is connecting to. Velocity leaves `Player.getCurrentServer()` empty during `ServerConnectedEvent`, so the 1.1.6 reminder gate never treated that join as the auth server.
+- Send the register prompt once, in red. Stop the duplicate green `register.required` sends from Velocity and Paper.
+- After that join prompt, send a new reminder every 10 seconds.
 - Keep login reminders off after `/logout` until that player joins the auth server again.
 
 ## 1.1.6 - 2027-01-02

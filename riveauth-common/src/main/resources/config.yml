@@ -65,7 +65,7 @@ passwords:
 
 authentication:
   timeout: 60
-  reminder-interval: 5
+  reminder-interval: 10
   maximum-attempts: 5
   cooldown: 300
 
