@@ -1,6 +1,6 @@
 package me.ritanium.riveauth.util;
 
-import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.database.model.AccountRecord;
 
 import java.util.Optional;
 import java.util.UUID;

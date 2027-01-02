@@ -1,11 +1,11 @@
 package me.ritanium.riveauth;
 
 import me.ritanium.riveauth.api.AccountType;
-import me.ritanium.riveauth.auth.AuthOutcome;
-import me.ritanium.riveauth.auth.JoinPresentation;
+import me.ritanium.riveauth.auth.model.AuthOutcome;
+import me.ritanium.riveauth.auth.session.JoinPresentation;
 import me.ritanium.riveauth.config.RiveConfig;
 import me.ritanium.riveauth.config.YamlFiles;
-import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.database.model.AccountRecord;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

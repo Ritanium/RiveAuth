@@ -11,12 +11,14 @@ import java.util.Locale;
 import java.util.Set;
 
 public final class PasswordPolicy {
+    private static final Set<String> COMMON_PASSWORDS = loadCommon();
+
     private final RiveConfig config;
     private final Set<String> commonPasswords;
 
     public PasswordPolicy(RiveConfig config) {
         this.config = config;
-        this.commonPasswords = loadCommon();
+        this.commonPasswords = COMMON_PASSWORDS;
     }
 
     public boolean isCommon(String password) {

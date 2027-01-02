@@ -1,8 +1,8 @@
 package me.ritanium.riveauth;
 
 import me.ritanium.riveauth.config.RiveConfig;
-import me.ritanium.riveauth.database.AccountRecord;
-import me.ritanium.riveauth.database.AccountRepository;
+import me.ritanium.riveauth.database.model.AccountRecord;
+import me.ritanium.riveauth.database.repository.AccountRepository;
 import me.ritanium.riveauth.database.Database;
 import me.ritanium.riveauth.database.DatabaseException;
 import me.ritanium.riveauth.log.JulLogger;

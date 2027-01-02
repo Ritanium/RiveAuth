@@ -1,7 +1,7 @@
 package me.ritanium.riveauth;
 
 import me.ritanium.riveauth.api.AccountType;
-import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.database.model.AccountRecord;
 import me.ritanium.riveauth.network.DisplayLookups;
 import me.ritanium.riveauth.network.DisplayNamePayload;
 import me.ritanium.riveauth.network.DisplayNameStatus;

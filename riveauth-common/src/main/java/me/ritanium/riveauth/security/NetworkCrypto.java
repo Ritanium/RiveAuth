@@ -11,6 +11,7 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * HMAC-signed plugin messages. Clients cannot forge authentication state
@@ -24,12 +25,15 @@ public final class NetworkCrypto {
     private final byte[] secret;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, Long> seenNonces = new ConcurrentHashMap<>();
+    private final ThreadLocal<Mac> macs;
+    private final AtomicLong lastCleanup = new AtomicLong();
 
     public NetworkCrypto(String secret) {
         if (secret == null || secret.length() < 16) {
             throw new IllegalArgumentException("Network shared secret must be at least 16 characters");
         }
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
+        this.macs = ThreadLocal.withInitial(this::newMac);
     }
 
     public byte[] sign(byte type, UUID playerId, byte[] payload) {
@@ -97,9 +101,17 @@ public final class NetworkCrypto {
 
     private byte[] hmac(byte[] body) {
         try {
+            return macs.get().doFinal(body);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Unable to compute HMAC", ex);
+        }
+    }
+
+    private Mac newMac() {
+        try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret, "HmacSHA256"));
-            return mac.doFinal(body);
+            return mac;
         } catch (Exception ex) {
             throw new IllegalStateException("Unable to compute HMAC", ex);
         }
@@ -124,7 +136,12 @@ public final class NetworkCrypto {
     }
 
     private void cleanup() {
-        long cutoff = Instant.now().toEpochMilli() - MAX_SKEW_MS * 2;
+        long now = Instant.now().toEpochMilli();
+        long previous = lastCleanup.get();
+        if (now - previous < 5_000L || !lastCleanup.compareAndSet(previous, now)) {
+            return;
+        }
+        long cutoff = now - MAX_SKEW_MS * 2;
         seenNonces.entrySet().removeIf(entry -> entry.getValue() < cutoff);
     }
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 - 2027-01-02
+
+- Reorganize internal Paper, Velocity, authentication, and database classes into responsibility-based packages. Public API paths and plugin entry points stay the same.
+- Load the common-password list once and reuse it for every password check.
+- Parse configuration values once when the config is loaded or reloaded, including the allowed-command set used by restriction listeners.
+- Flatten message keys at load time and reuse compiled MiniMessage colour patterns.
+- Combine pre-login, offline-login, and password-login database reads into one transaction each.
+- Look up session-list usernames in one query instead of one query per session.
+- Reuse HMAC instances per thread, and clean expired network nonces on an interval instead of on every plugin message.
+- Drop idle hash-rate-limit keys after their window expires.
+- Serialize password logins for the same username with the existing account lock.
+- Keep `config.yml`, `messages.yml`, versioned messages files, and `common-passwords.txt` unchanged.
+
 ## 1.1.9 - 2027-01-02
 
 - Hold cracked players with an active session on the auth server for 3 seconds, then transfer them to the default server. This network uses lobby as that server.

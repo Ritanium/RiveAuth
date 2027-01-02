@@ -1,7 +1,7 @@
 package me.ritanium.riveauth.command;
 
 import me.ritanium.riveauth.config.Messages;
-import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.database.model.AccountRecord;
 
 import java.util.ArrayList;
 import java.util.HashMap;

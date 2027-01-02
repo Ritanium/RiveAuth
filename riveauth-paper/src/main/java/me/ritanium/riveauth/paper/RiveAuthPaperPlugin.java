@@ -2,8 +2,8 @@ package me.ritanium.riveauth.paper;
 
 import me.ritanium.riveauth.RiveAuthVersion;
 import me.ritanium.riveauth.api.AccountType;
-import me.ritanium.riveauth.auth.AuthChallenge;
-import me.ritanium.riveauth.auth.JoinPresentation;
+import me.ritanium.riveauth.auth.challenge.AuthChallenge;
+import me.ritanium.riveauth.auth.session.JoinPresentation;
 import me.ritanium.riveauth.config.ConfigService;
 import me.ritanium.riveauth.log.JulLogger;
 import me.ritanium.riveauth.network.AuthServerRole;
@@ -30,6 +30,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import me.ritanium.riveauth.network.DisplayNamePayload;
+import me.ritanium.riveauth.paper.auth.PaperAuthState;
+import me.ritanium.riveauth.paper.command.PaperCommands;
+import me.ritanium.riveauth.paper.listener.RestrictionListener;
+import me.ritanium.riveauth.paper.service.DisplayNameService;
+import me.ritanium.riveauth.paper.service.SpawnManager;
 
 public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, PluginMessageListener {
     private final Map<UUID, PaperAuthState> states = new ConcurrentHashMap<>();
@@ -41,6 +47,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     private SpawnManager spawns;
     private JulLogger logger;
     private DisplayNameService displayNames;
+    private PaperCommands commands;
     private volatile String reportedBackendName = "";
     private volatile Boolean lastLoggedAuthServer;
 
@@ -67,7 +74,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         getServer().getMessenger().registerOutgoingPluginChannel(this, MessageTypes.CHANNEL);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new RestrictionListener(this), this);
-        PaperCommands commands = new PaperCommands(this);
+        this.commands = new PaperCommands(this);
         getServer().getPluginManager().registerEvents(commands, this);
         for (String name : new String[]{"riveauth"}) {
             if (getCommand(name) != null) {
@@ -220,11 +227,11 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         return spawns;
     }
 
-    NetworkCrypto crypto() {
+    public NetworkCrypto crypto() {
         return crypto;
     }
 
-    DisplayNameService displayNames() {
+    public DisplayNameService displayNames() {
         return displayNames;
     }
 
@@ -448,7 +455,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             }
             return;
         }
-        new PaperCommands(this).onCommand(player, getCommand("riveauth"), "riveauth", args);
+        commands.onCommand(player, getCommand("riveauth"), "riveauth", args);
     }
 
     private void enforceTimeouts() {

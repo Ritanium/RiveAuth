@@ -4,7 +4,7 @@ import me.ritanium.riveauth.api.AccountType;
 import me.ritanium.riveauth.command.AdminStates;
 import me.ritanium.riveauth.config.Messages;
 import me.ritanium.riveauth.config.YamlFiles;
-import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.database.model.AccountRecord;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 

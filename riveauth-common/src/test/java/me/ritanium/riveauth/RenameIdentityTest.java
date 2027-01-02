@@ -1,11 +1,11 @@
 package me.ritanium.riveauth;
 
 import me.ritanium.riveauth.api.event.AuthEventBus;
-import me.ritanium.riveauth.auth.AuthOutcome;
+import me.ritanium.riveauth.auth.model.AuthOutcome;
 import me.ritanium.riveauth.auth.AuthService;
 import me.ritanium.riveauth.config.ConfigService;
-import me.ritanium.riveauth.database.AccountRecord;
-import me.ritanium.riveauth.database.AccountRepository;
+import me.ritanium.riveauth.database.model.AccountRecord;
+import me.ritanium.riveauth.database.repository.AccountRepository;
 import me.ritanium.riveauth.database.Database;
 import me.ritanium.riveauth.log.JulLogger;
 import me.ritanium.riveauth.security.PasswordHasher;

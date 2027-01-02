@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Locale;
+import me.ritanium.riveauth.database.migration.SchemaMigrator;
 
 public final class Database implements AutoCloseable {
     private final HikariDataSource dataSource;

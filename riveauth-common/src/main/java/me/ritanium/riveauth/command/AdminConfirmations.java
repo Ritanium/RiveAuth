@@ -1,6 +1,6 @@
 package me.ritanium.riveauth.command;
 
-import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.database.model.AccountRecord;
 
 /**
  * Destructive admin actions ask for confirmation only when the action can run.

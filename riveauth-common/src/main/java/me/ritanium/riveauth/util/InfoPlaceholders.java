@@ -1,6 +1,6 @@
 package me.ritanium.riveauth.util;
 
-import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.database.model.AccountRecord;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;

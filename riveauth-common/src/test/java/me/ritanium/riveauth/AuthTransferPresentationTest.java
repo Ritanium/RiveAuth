@@ -1,7 +1,7 @@
 package me.ritanium.riveauth;
 
-import me.ritanium.riveauth.auth.JoinPresentation;
-import me.ritanium.riveauth.auth.LoginChallenge;
+import me.ritanium.riveauth.auth.session.JoinPresentation;
+import me.ritanium.riveauth.auth.challenge.LoginChallenge;
 import me.ritanium.riveauth.config.RiveConfig;
 import me.ritanium.riveauth.config.YamlFiles;
 import me.ritanium.riveauth.util.AdminTimes;
@@ -13,6 +13,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import me.ritanium.riveauth.auth.challenge.AuthChallenge;
 
 class AuthTransferPresentationTest {
     @Test
@@ -53,8 +54,8 @@ class AuthTransferPresentationTest {
         assertTrue(challenge.promptSent());
         assertFalse(LoginChallenge.sendImmediateReminder(false, true, challenge.promptSent()));
         assertEquals(10, JoinPresentation.reminderIntervalSeconds());
-        assertEquals("login.reminder", me.ritanium.riveauth.auth.AuthChallenge.reminderKey(true));
-        assertEquals("register.reminder", me.ritanium.riveauth.auth.AuthChallenge.reminderKey(false));
+        assertEquals("login.reminder", me.ritanium.riveauth.auth.challenge.AuthChallenge.reminderKey(true));
+        assertEquals("register.reminder", me.ritanium.riveauth.auth.challenge.AuthChallenge.reminderKey(false));
     }
 
     @Test

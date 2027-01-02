@@ -9,16 +9,20 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 public final class Messages {
     private static final MiniMessage MINI = MiniMessage.miniMessage();
+    private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
+    private static final Pattern PINK_OPEN = Pattern.compile("(?i)<pink>");
+    private static final Pattern PINK_CLOSE = Pattern.compile("(?i)</pink>");
 
-    private final Map<String, Object> root;
+    private final Map<String, Object> values;
     private final String prefix;
 
     public Messages(Map<String, Object> root) {
-        this.root = root;
-        Object rawPrefix = root.get("prefix");
+        this.values = flatten(root == null ? Map.of() : root);
+        Object rawPrefix = root == null ? null : root.get("prefix");
         this.prefix = rawPrefix == null ? "<gold>RiveAuth</gold>" : String.valueOf(rawPrefix);
     }
 
@@ -42,8 +46,8 @@ public final class Messages {
         if (input == null || input.isEmpty()) {
             return "";
         }
-        return input.replaceAll("(?i)<pink>", "<light_purple>")
-                .replaceAll("(?i)</pink>", "</light_purple>");
+        return PINK_CLOSE.matcher(PINK_OPEN.matcher(input).replaceAll("<light_purple>"))
+                .replaceAll("</light_purple>");
     }
 
     public Component kick(String path, Map<String, String> placeholders) {
@@ -98,7 +102,7 @@ public final class Messages {
     }
 
     public String plain(String path, Map<String, String> placeholders) {
-        return PlainTextComponentSerializer.plainText().serialize(component(path, placeholders));
+        return PLAIN.serialize(component(path, placeholders));
     }
 
     public Map<String, String> base(Map<String, String> extra) {
@@ -128,14 +132,29 @@ public final class Messages {
     }
 
     private Object lookup(String path) {
-        String[] parts = path.split("\\.");
-        Object current = root;
-        for (String part : parts) {
-            if (!(current instanceof Map<?, ?> map)) {
-                return null;
+        return path == null ? null : values.get(path);
+    }
+
+    private static Map<String, Object> flatten(Map<String, Object> root) {
+        Map<String, Object> flat = new HashMap<>();
+        flatten("", root, flat);
+        return flat;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void flatten(String prefix, Object value, Map<String, Object> flat) {
+        if (value instanceof Map<?, ?> map) {
+            if (!prefix.isEmpty()) {
+                flat.put(prefix, value);
             }
-            current = map.get(part);
+            map.forEach((key, child) -> {
+                String next = prefix.isEmpty() ? String.valueOf(key) : prefix + "." + key;
+                flatten(next, child, flat);
+            });
+            return;
         }
-        return current;
+        if (!prefix.isEmpty()) {
+            flat.put(prefix, value);
+        }
     }
 }

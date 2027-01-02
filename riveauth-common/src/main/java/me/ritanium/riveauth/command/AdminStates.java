@@ -1,6 +1,6 @@
 package me.ritanium.riveauth.command;
 
-import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.database.model.AccountRecord;
 
 /**
  * Shared already-in-state checks for admin commands that change account,

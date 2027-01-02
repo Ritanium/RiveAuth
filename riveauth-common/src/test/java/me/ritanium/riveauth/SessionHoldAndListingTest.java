@@ -1,16 +1,16 @@
 package me.ritanium.riveauth;
 
 import me.ritanium.riveauth.api.AccountType;
-import me.ritanium.riveauth.auth.AuthOutcome;
-import me.ritanium.riveauth.auth.JoinPresentation;
-import me.ritanium.riveauth.auth.LoginChallenge;
-import me.ritanium.riveauth.auth.SessionHold;
+import me.ritanium.riveauth.auth.model.AuthOutcome;
+import me.ritanium.riveauth.auth.session.JoinPresentation;
+import me.ritanium.riveauth.auth.challenge.LoginChallenge;
+import me.ritanium.riveauth.auth.session.SessionHold;
 import me.ritanium.riveauth.command.AdminListing;
 import me.ritanium.riveauth.config.Messages;
 import me.ritanium.riveauth.config.RiveConfig;
 import me.ritanium.riveauth.config.YamlFiles;
-import me.ritanium.riveauth.database.AccountRecord;
-import me.ritanium.riveauth.database.SessionRecord;
+import me.ritanium.riveauth.database.model.AccountRecord;
+import me.ritanium.riveauth.database.model.SessionRecord;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 

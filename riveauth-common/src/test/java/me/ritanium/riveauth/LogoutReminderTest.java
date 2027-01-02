@@ -1,7 +1,7 @@
 package me.ritanium.riveauth;
 
-import me.ritanium.riveauth.auth.AuthChallenge;
-import me.ritanium.riveauth.auth.LoginChallenge;
+import me.ritanium.riveauth.auth.challenge.AuthChallenge;
+import me.ritanium.riveauth.auth.challenge.LoginChallenge;
 import me.ritanium.riveauth.config.RiveConfig;
 import me.ritanium.riveauth.config.YamlFiles;
 import me.ritanium.riveauth.network.MessageTypes;

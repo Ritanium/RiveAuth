@@ -12,7 +12,7 @@ import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import me.ritanium.riveauth.RiveAuthVersion;
 import me.ritanium.riveauth.auth.AuthRuntime;
-import me.ritanium.riveauth.database.AccountRecord;
+import me.ritanium.riveauth.database.model.AccountRecord;
 import me.ritanium.riveauth.network.DisplayLookups;
 import me.ritanium.riveauth.network.DisplayNameStatus;
 import me.ritanium.riveauth.util.DisplayNameIdentity;
@@ -33,6 +33,15 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import me.ritanium.riveauth.velocity.auth.PendingAuth;
+import me.ritanium.riveauth.velocity.command.AdminCommands;
+import me.ritanium.riveauth.velocity.command.PlayerAuthCommands;
+import me.ritanium.riveauth.velocity.listener.CommandVisibilityListener;
+import me.ritanium.riveauth.velocity.listener.ConnectionListener;
+import me.ritanium.riveauth.velocity.listener.FailClosedLoginListener;
+import me.ritanium.riveauth.velocity.listener.RestrictionListener;
+import me.ritanium.riveauth.velocity.network.BackendMessenger;
+import me.ritanium.riveauth.velocity.service.Slf4jLogger;
 
 @Plugin(
         id = "riveauth",

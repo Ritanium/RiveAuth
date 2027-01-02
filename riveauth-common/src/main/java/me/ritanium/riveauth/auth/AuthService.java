@@ -9,10 +9,10 @@ import me.ritanium.riveauth.api.event.RiveAuthPremiumLoginEvent;
 import me.ritanium.riveauth.api.event.RiveAuthRegisterEvent;
 import me.ritanium.riveauth.api.event.RiveAuthSessionRestoreEvent;
 import me.ritanium.riveauth.config.RiveConfig;
-import me.ritanium.riveauth.database.AccountRecord;
-import me.ritanium.riveauth.database.AccountRepository;
+import me.ritanium.riveauth.database.model.AccountRecord;
+import me.ritanium.riveauth.database.repository.AccountRepository;
 import me.ritanium.riveauth.database.DatabaseException;
-import me.ritanium.riveauth.database.SessionRecord;
+import me.ritanium.riveauth.database.model.SessionRecord;
 import me.ritanium.riveauth.log.RiveLogger;
 import me.ritanium.riveauth.security.PasswordHasher;
 import me.ritanium.riveauth.security.PasswordPolicy;
@@ -24,6 +24,11 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import me.ritanium.riveauth.auth.model.AuthOutcome;
+import me.ritanium.riveauth.auth.model.PreLoginDecision;
+import me.ritanium.riveauth.database.repository.AccountRepository.LoginSnapshot;
+import me.ritanium.riveauth.database.repository.AccountRepository.OfflineLoginSnapshot;
+import me.ritanium.riveauth.database.repository.AccountRepository.PreLoginSnapshot;
 
 public final class AuthService {
     private final java.util.function.Supplier<RiveConfig> configSupplier;
@@ -64,12 +69,13 @@ public final class AuthService {
             if (!Usernames.isValid(username)) {
                 return PreLoginDecision.deny("error.invalid-username");
             }
-            if (repository.isIpBlocked(ip)) {
+            PreLoginSnapshot snapshot = repository.preLoginSnapshot(username, ip);
+            if (snapshot.ipBlocked()) {
                 return PreLoginDecision.deny("error.ip-blocked");
             }
             boolean crackedHost = isCrackedHostname(hostname);
-            boolean reserved = config().protectUsernames() && repository.isReserved(username);
-            Optional<AccountRecord> account = repository.findByUsername(username);
+            boolean reserved = config().protectUsernames() && snapshot.reserved();
+            Optional<AccountRecord> account = snapshot.account();
 
             if (account.isPresent() && account.get().locked()) {
                 return PreLoginDecision.deny("error.locked");
@@ -173,10 +179,11 @@ public final class AuthService {
 
     public AuthOutcome completeOfflineLogin(String username, String ip) {
         try {
-            if (config().protectUsernames() && repository.isReserved(username)) {
+            OfflineLoginSnapshot snapshot = repository.offlineLoginSnapshot(username);
+            if (config().protectUsernames() && snapshot.reserved()) {
                 return AuthOutcome.denied("premium.protected");
             }
-            Optional<AccountRecord> account = repository.findByUsername(username);
+            Optional<AccountRecord> account = snapshot.account();
             if (account.isEmpty()) {
                 if (!config().crackedEnabled()) {
                     return AuthOutcome.denied("error.cracked-disabled");
@@ -193,7 +200,7 @@ public final class AuthService {
             if (record.passwordHash() == null) {
                 return AuthOutcome.needRegister();
             }
-            Optional<SessionRecord> session = repository.findSession(record.id());
+            Optional<SessionRecord> session = snapshot.session();
             Instant now = Instant.now();
             if (record.mustChangePassword()) {
                 return AuthOutcome.needLogin(record);
@@ -312,49 +319,54 @@ public final class AuthService {
     }
 
     public CommandResult login(String username, String ip, String password) {
-        try {
-            Optional<AccountRecord> found = repository.findByUsername(username);
-            if (found.isEmpty()) {
-                return CommandResult.fail("login.not-registered");
+        Object lock = usernameLocks.computeIfAbsent(Usernames.normalize(username), key -> new Object());
+        synchronized (lock) {
+            try {
+                long windowStart = Instant.now().minusSeconds(config().loginCooldownSeconds()).toEpochMilli();
+                LoginSnapshot snapshot = repository.loginSnapshot(username, windowStart);
+                Optional<AccountRecord> found = snapshot.account();
+                if (found.isEmpty()) {
+                    return CommandResult.fail("login.not-registered");
+                }
+                AccountRecord account = found.get();
+                if (account.premium()) {
+                    return CommandResult.fail("premium.no-password");
+                }
+                if (account.passwordHash() == null) {
+                    return CommandResult.fail("register.pending");
+                }
+                if (account.locked()) {
+                    return CommandResult.fail("error.locked");
+                }
+                if (snapshot.reserved()) {
+                    return CommandResult.fail("premium.protected");
+                }
+                if (snapshot.failedAttempts() >= config().maximumAttempts()) {
+                    return CommandResult.fail("login.cooldown");
+                }
+                char[] chars = PasswordHasher.chars(password);
+                boolean matches = hasher.verify(chars, account.passwordHash());
+                PasswordHasher.wipe(chars);
+                repository.recordAttempt(username, ip, matches);
+                if (!matches) {
+                    return CommandResult.fail("login.incorrect");
+                }
+                if (account.passwordHash() != null && hasher.needsRehash(account.passwordHash())) {
+                    char[] again = PasswordHasher.chars(password);
+                    repository.setPassword(account.id(), hasher.hash(again), account.mustChangePassword());
+                    PasswordHasher.wipe(again);
+                }
+                Instant expires = startSession(account, ip);
+                repository.clearAttempts(username);
+                events.publish(new RiveAuthLoginEvent(account.offlineUuid(), account.username(), AccountType.CRACKED, false));
+                String key = account.mustChangePassword() ? "login.must-change" : "login.success";
+                return CommandResult.ok(key, account, expires);
+            } catch (DatabaseException ex) {
+                logger.error("Database unavailable during login", ex);
+                return CommandResult.fail("error.database");
+            } finally {
+                usernameLocks.remove(Usernames.normalize(username), lock);
             }
-            AccountRecord account = found.get();
-            if (account.premium()) {
-                return CommandResult.fail("premium.no-password");
-            }
-            if (account.passwordHash() == null) {
-                return CommandResult.fail("register.pending");
-            }
-            if (account.locked()) {
-                return CommandResult.fail("error.locked");
-            }
-            if (repository.isReserved(username)) {
-                return CommandResult.fail("premium.protected");
-            }
-            long windowStart = Instant.now().minusSeconds(config().loginCooldownSeconds()).toEpochMilli();
-            int failures = repository.failedAttempts(username, windowStart);
-            if (failures >= config().maximumAttempts()) {
-                return CommandResult.fail("login.cooldown");
-            }
-            char[] chars = PasswordHasher.chars(password);
-            boolean matches = hasher.verify(chars, account.passwordHash());
-            PasswordHasher.wipe(chars);
-            repository.recordAttempt(username, ip, matches);
-            if (!matches) {
-                return CommandResult.fail("login.incorrect");
-            }
-            if (account.passwordHash() != null && hasher.needsRehash(account.passwordHash())) {
-                char[] again = PasswordHasher.chars(password);
-                repository.setPassword(account.id(), hasher.hash(again), account.mustChangePassword());
-                PasswordHasher.wipe(again);
-            }
-            Instant expires = startSession(account, ip);
-            repository.clearAttempts(username);
-            events.publish(new RiveAuthLoginEvent(account.offlineUuid(), account.username(), AccountType.CRACKED, false));
-            String key = account.mustChangePassword() ? "login.must-change" : "login.success";
-            return CommandResult.ok(key, account, expires);
-        } catch (DatabaseException ex) {
-            logger.error("Database unavailable during login", ex);
-            return CommandResult.fail("error.database");
         }
     }
 

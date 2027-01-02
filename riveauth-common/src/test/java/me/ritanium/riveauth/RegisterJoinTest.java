@@ -1,9 +1,9 @@
 package me.ritanium.riveauth;
 
-import me.ritanium.riveauth.auth.AuthChallenge;
-import me.ritanium.riveauth.auth.AuthOutcome;
-import me.ritanium.riveauth.auth.JoinPresentation;
-import me.ritanium.riveauth.auth.LoginChallenge;
+import me.ritanium.riveauth.auth.challenge.AuthChallenge;
+import me.ritanium.riveauth.auth.model.AuthOutcome;
+import me.ritanium.riveauth.auth.session.JoinPresentation;
+import me.ritanium.riveauth.auth.challenge.LoginChallenge;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
