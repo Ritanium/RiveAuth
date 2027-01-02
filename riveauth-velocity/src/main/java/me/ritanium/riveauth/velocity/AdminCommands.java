@@ -7,6 +7,7 @@ import me.ritanium.riveauth.RiveAuthVersion;
 import me.ritanium.riveauth.api.AccountType;
 import me.ritanium.riveauth.auth.AuthService;
 import me.ritanium.riveauth.command.AccountsListing;
+import me.ritanium.riveauth.command.AdminListing;
 import me.ritanium.riveauth.command.AdminCompletions;
 import me.ritanium.riveauth.command.AdminConfirmations;
 import me.ritanium.riveauth.command.AdminStates;
@@ -195,9 +196,23 @@ public final class AdminCommands implements SimpleCommand {
             send(source, "admin.search-empty");
             return;
         }
-        for (AccountRecord record : matches) {
-            send(source, "admin.search-line", Map.of("username", record.username(), "account_type", record.type().name()));
-        }
+        Map<String, String> headerValues = values(source);
+        List<String> lines = AdminListing.lines(
+                plugin.runtime().configs().messages(),
+                "admin.search-header",
+                "admin.search-line",
+                "admin.search-footer",
+                headerValues,
+                matches,
+                record -> {
+                    Map<String, String> line = new HashMap<>(headerValues);
+                    line.put("username", record.username());
+                    line.put("account_type", record.type().name());
+                    applyRequested(line, record.username(), plugin.displayNameForReply(record.username()));
+                    return line;
+                }
+        );
+        source.sendMessage(plugin.runtime().configs().messages().join(lines));
     }
 
     private void adminRegister(CommandSource source, String[] args) {
@@ -436,16 +451,30 @@ public final class AdminCommands implements SimpleCommand {
                     send(source, "admin.session-empty");
                     return;
                 }
-                send(source, "admin.session-header");
-                for (SessionRecord session : sessions) {
-                    send(source, "admin.session-line", Map.of(
-                            "id", String.valueOf(session.accountId()),
-                            "reason", String.valueOf(session.accountId()),
-                            "ip", session.ip(),
-                            "uuid", session.ip(),
-                            "time", AdminTimes.format(session.expiresAt())
-                    ));
-                }
+                Map<String, String> headerValues = values(source);
+                List<String> lines = AdminListing.lines(
+                        plugin.runtime().configs().messages(),
+                        "admin.session-header",
+                        "admin.session-line",
+                        "admin.session-footer",
+                        headerValues,
+                        sessions,
+                        session -> {
+                            Map<String, String> line = new HashMap<>(headerValues);
+                            String username = plugin.runtime().repository().findById(session.accountId())
+                                    .map(AccountRecord::username)
+                                    .orElse(String.valueOf(session.accountId()));
+                            line.put("username", username);
+                            line.put("id", String.valueOf(session.accountId()));
+                            line.put("reason", String.valueOf(session.accountId()));
+                            line.put("ip", session.ip());
+                            line.put("uuid", session.ip());
+                            line.put("time", AdminTimes.format(session.expiresAt()));
+                            applyRequested(line, username, plugin.displayNameForReply(username));
+                            return line;
+                        }
+                );
+                source.sendMessage(plugin.runtime().configs().messages().join(lines));
             }
             case "cleanup" -> send(source, "admin.session-cleanup", Map.of(
                     "attempts", String.valueOf(plugin.runtime().repository().cleanupExpiredSessions())));
@@ -502,8 +531,22 @@ public final class AdminCommands implements SimpleCommand {
                     send(source, "admin.premium-list-empty");
                     return;
                 }
-                send(source, "admin.premium-list-header");
-                names.forEach(name -> send(source, "admin.premium-list-line", Map.of("username", name)));
+                Map<String, String> headerValues = values(source);
+                List<String> lines = AdminListing.lines(
+                        plugin.runtime().configs().messages(),
+                        "admin.premium-list-header",
+                        "admin.premium-list-line",
+                        "admin.premium-list-footer",
+                        headerValues,
+                        names,
+                        name -> {
+                            Map<String, String> line = new HashMap<>(headerValues);
+                            line.put("username", name);
+                            applyRequested(line, name, plugin.displayNameForReply(name));
+                            return line;
+                        }
+                );
+                source.sendMessage(plugin.runtime().configs().messages().join(lines));
             }
             default -> usage(source, "premium info/verify/reserve/unreserve/list");
         }

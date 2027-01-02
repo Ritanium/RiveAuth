@@ -307,6 +307,10 @@ public final class RiveConfig {
         return integer("premium.hold-seconds", 3);
     }
 
+    public int sessionHoldSeconds() {
+        return integer("sessions.hold-seconds", 3);
+    }
+
     public boolean returnToPreviousServer() {
         return bool("network.return-to-previous-server", true);
     }

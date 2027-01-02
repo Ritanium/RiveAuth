@@ -24,6 +24,7 @@ import me.ritanium.riveauth.auth.AuthRuntime;
 import me.ritanium.riveauth.auth.JoinPresentation;
 import me.ritanium.riveauth.auth.LoginChallenge;
 import me.ritanium.riveauth.auth.PreLoginDecision;
+import me.ritanium.riveauth.auth.SessionHold;
 import me.ritanium.riveauth.network.DisplayNamePayload;
 import me.ritanium.riveauth.network.MessageTypes;
 import me.ritanium.riveauth.security.NetworkCrypto;
@@ -153,15 +154,20 @@ public final class ConnectionListener {
             if (dedicatedAuthServer()) {
                 pending.setRestrictUntilLeave(true);
             }
-            if (outcome.accountType() == me.ritanium.riveauth.api.AccountType.PREMIUM) {
+            if (outcome.accountType() == me.ritanium.riveauth.api.AccountType.PREMIUM
+                    || SessionHold.holdOnAuth(outcome)) {
                 pending.setHoldOnAuth(true);
-                schedulePremiumTransfer(player);
+                scheduleHoldTransfer(player);
             }
-            player.getCurrentServer().ifPresent(server -> announceJoin(
-                    player,
-                    LoginChallenge.joiningAuthServer(
-                            server.getServerInfo().getName(),
-                            plugin.runtime().configs().config().authServer())));
+            if (!SessionHold.silentTransfer(outcome)) {
+                player.getCurrentServer().ifPresent(server -> announceJoin(
+                        player,
+                        LoginChallenge.joiningAuthServer(
+                                server.getServerInfo().getName(),
+                                plugin.runtime().configs().config().authServer())));
+            } else {
+                pending.markJoinAnnounced();
+            }
         }
     }
 
@@ -215,7 +221,9 @@ public final class ConnectionListener {
         boolean joiningAuth = LoginChallenge.joiningAuthServer(
                 event.getServer().getServerInfo().getName(),
                 plugin.runtime().configs().config().authServer());
-        announceJoin(player, joiningAuth);
+        if (pending == null || !SessionHold.silentTransfer(pending.outcome())) {
+            announceJoin(player, joiningAuth);
+        }
         if (pending != null && pending.authenticated()
                 && event.getPreviousServer().isPresent()
                 && event.getPreviousServer().get().getServerInfo().getName()
@@ -235,7 +243,9 @@ public final class ConnectionListener {
         PendingAuth pending = plugin.pending(player.getUniqueId());
         plugin.messenger().sendAuthState(player);
         plugin.messenger().requestDisplayName(player);
-        announceJoin(player, onAuthServer(player));
+        if (pending == null || !SessionHold.silentTransfer(pending.outcome())) {
+            announceJoin(player, onAuthServer(player));
+        }
         if (pending != null && JoinPresentation.announceUnauthenticatedOnAuthJoin(pending.authenticated(), onAuthServer(player))) {
             ensureLoginChallenge(player, true, true);
         }
@@ -319,7 +329,14 @@ public final class ConnectionListener {
     }
 
     private void schedulePremiumTransfer(Player player) {
-        int hold = Math.max(0, plugin.runtime().configs().config().premiumHoldSeconds());
+        scheduleHoldTransfer(player);
+    }
+
+    private void scheduleHoldTransfer(Player player) {
+        PendingAuth current = plugin.pending(player.getUniqueId());
+        int hold = current != null && SessionHold.holdOnAuth(current.outcome())
+                ? SessionHold.holdSeconds(plugin.runtime().configs().config().sessionHoldSeconds())
+                : Math.max(0, plugin.runtime().configs().config().premiumHoldSeconds());
         plugin.proxy().getScheduler().buildTask(plugin, () -> {
             PendingAuth pending = plugin.pending(player.getUniqueId());
             if (pending == null || !pending.authenticated() || !player.isActive()) {
@@ -399,6 +416,10 @@ public final class ConnectionListener {
     void announceJoin(Player player, boolean authServer) {
         PendingAuth pending = plugin.pending(player.getUniqueId());
         if (pending == null || !player.isActive() || !JoinPresentation.paperAuthPresentation(authServer)) {
+            return;
+        }
+        if (SessionHold.silentTransfer(pending.outcome())) {
+            pending.markJoinAnnounced();
             return;
         }
         if (JoinPresentation.announceOnConnect(pending.authenticated(), pending.joinAnnounced())) {

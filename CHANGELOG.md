@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.9 - 2027-01-02
+
+- Hold cracked players with an active session on the auth server for 3 seconds, then transfer them to the default server. This network uses lobby as that server.
+- Send no chat message for that cracked session transfer.
+- Send `/ra search` as one multiline message with `search-header`, `search-line`, and `search-footer`.
+- Send `/ra premium list` as one multiline message with the premium list header, lines, and `premium-list-footer`.
+- Send `/ra session list` as one multiline message with the session header, lines, and `session-footer`.
+- Update `messages.yml` from the live Velocity file, keeping the user's wording and the new listing headers and footers.
+
 ## 1.1.8 - 2027-01-02
 
 - Play the success sound once, on the auth server, after authentication. The destination server no longer plays it again.

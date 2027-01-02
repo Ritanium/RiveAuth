@@ -28,8 +28,8 @@ premium:
   - <gray>This username is registered in our databases as premium account.
   - <gray>Only the original Minecraft account owner can use this username.
   - ''
-  - <red><b>Error?
-  - <gray>{discord}
+  - <red><b>Error? Contact Us
+  - <blue>{discord}
   no-password: '{prefix} <red>Premium accounts do not use passwords.'
   cracked-rejected:
   - <gold><b>RiveMC</b></gold>
@@ -91,8 +91,8 @@ timeout:
   - <gray>You took so long to authenticate that we kicked you.
   - <gray>Please reconnect and log in again.
   - ''
-  - '<red>Error? Contact us'
-  - '<gray>{discord}'
+  - <red><b>Error? Contact Us
+  - <blue>{discord}
 error:
   database:
   - <gold><b>RiveMC</b></gold>
@@ -172,8 +172,6 @@ help:
     session
   - <gray>/ra <white>lock <yellow><player> <dark_gray>- <gold>Lock an account
   - <gray>/ra <white>unlock <yellow><player> <dark_gray>- <gold>Unlock an account
-  - <gray>/ra <white>block <yellow><player> <dark_gray>- <gold>Block an account
-  - <gray>/ra <white>unblock <yellow><player> <dark_gray>- <gold>Unblock an account
   - <gray>/ra <white>rename <yellow><player> <yellow><newname> <dark_gray>- <gold>Rename
     an account
   - <gray>/ra <white>deleteaccount <yellow><player> <dark_gray>- <gold>Delete an account
@@ -259,27 +257,40 @@ admin:
     and /riveauth setafterspawn.'
   - ' <dark_gray>◆ <gray>5. <green>Point cracked players at routing.cracked-hostname.'
   checksetup-ok: '{prefix} <green>Setup looks perfect.'
-  checksetup-problem: '{prefix} <red>Setup problem: <#FFFFFF>{reason}'
+  checksetup-problem: '{prefix} <red>Setup problem: <white>{reason}'
   accounts-header:
   - ''
-  - '<gold>            <b>Accounts List</b></gold><gray> ({total} Total Accounts)'
+  - <gold>            <b>Accounts List</b></gold><gray> ({total} Total Accounts)
   - ''
-  account-line: 
-  - ' <dark_gray>◇ {id}. <green>{displayname} <gold>→ <gray>{account_type}'
+  account-line:
+  - ' <dark_gray>◇ #{id} <green>{displayname} <gold>→ <gray>{account_type}'
   accounts-footer:
   - ''
-  - '<gold>            <gray>Page {page} of {pages}'
-  search-line: '{prefix} <gold>{displayname} <green>{account_type}'
+  - <gold>            <gray>Page {page} of {pages}
+  - ''
+  search-header:
+  - ''
+  - <gold>            <b>Account Search</b></gold>
+  - ''
+  - ' <dark_gray>◆ <gray>Search lookups:'
+  search-line: '<dark_gray>   ◇ <green>{displayname} <gold>→ <gray>{account_type}'
+  search-footer:
+  - ''
   register-created: '{prefix} <green>Created a pending cracked account for <gold>{displayname}<green>.
     They must finish /register themselves.'
   register-offline: '{prefix} <red>Created a pending account for <gold>{displayname}<red>.
     They must join and run /register.'
   session-info: '{prefix} {displayname}<green>''s session will expire on <gold>{time}<green>.'
   session-none: '{prefix} <#FFFFFF>{displayname} <green>has no stored session.'
-  session-line: '{prefix} <#94A3B8>Account <#FFFFFF>{id}<#94A3B8>  IP <#FFFFFF>{ip}<#94A3B8>  expires
-    <#FFFFFF>{time}'
-  session-cleanup: '{prefix} <#34D399>Removed <#FFFFFF>{attempts}<#34D399> expired
-    sessions.'
+  session-empty: '{prefix} <red>There are no active sessions.'
+  session-header:
+  - ''
+  - <gold>            <b>Active Sessions</b></gold>
+  - ''
+  session-line: ' <dark_gray>◆ <dark_gray>#{id} <green>{displayname}  <yellow>{ip} <green>{time}'
+  session-footer:
+  - ''
+  session-cleanup: '{prefix} <green>You have successfully removed <gold>{attempts}<green> expired sessions.'
   premium-info:
   - ''
   - <gold>            <b>Premium Status for </b>{displayname}</b></gold>
@@ -295,11 +306,18 @@ admin:
   premium-verify-offline-mode: '{prefix} <red><gold>{displayname}<red> is connected
     without Minecraft session authentication. Ask them to reconnect through the premium
     hostname.'
-  premium-verify-reconnect: '{prefix} <#FBBF24><#FFFFFF>{displayname}<#FBBF24> is
+  premium-verify-reconnect: '{prefix} <green>{displayname}<green> is
     offline. Premium ownership can only be verified when they join through the premium
     hostname and complete Mojang session authentication. A username lookup is not
     proof of ownership.'
-  premium-list-line: '{prefix} <#FFFFFF>{displayname}'
+  premium-list-header:
+  - ''
+  - <gold>            <b>Premium Accounts List</b></gold>
+  - ''
+  - ' <dark_gray>◆ <gray>Reserved premium usernames:'
+  premium-list-line: '<dark_gray>   ◇ <green>{displayname}'
+  premium-list-footer:
+  - ''
   premium-list-empty: '{prefix} <red>No premium usernames are reserved.'
   conflict-line: '{prefix} <gold>{displayname} <red>id <gold>{id}<red>  premium <green>{uuid}'
   conflict-none: '{prefix} <red>No unresolved ownership conflicts.'
@@ -324,7 +342,7 @@ admin:
   conflict-released: '{prefix} <green>Released the cracked registration for <gold>{displayname}<green>.
     Inventories and plugin data were not transferred.'
   conflict-renamed: '{prefix} <green>Renamed the cracked account to <gold>{reason}<green>
-    and reserved <#FFFFFF>{displayname}<#34D399> for the verified premium owner.'
+    and reserved {displayname} for the verified premium owner.'
   conflict-blocked: '{prefix} <green>Rename or release the cracked account before
     reserving <gold>{displayname}<green>.'
   attempts: '{prefix} <green>Failed login attempts for <gold>{displayname}<red>: <gold>{attempts}
@@ -350,7 +368,7 @@ admin:
   - ' <dark_gray>◆ <gray>Active sessions: <green>{sessions}'
   - ' <dark_gray>◆ <gray>Open conflicts: <green>{conflicts}'
   - ''
-  database-ok: '{prefix} <#34D399>Database connectivity is healthy.'
+  database-ok: '{prefix} <green>Database connectivity is healthy.'
   database-down: '{prefix} <#F87171>Database connectivity failed.'
   database-cleanup: '{prefix} <green>Removed <gold>{attempts}<green> obsolete records.'
   backup-sqlite: '{prefix} <green>Backup written to <gold>{reason}'
@@ -363,9 +381,6 @@ admin:
   spawn-present: '{prefix} <#34D399>Auth spawn is set.'
   paper-unknown: '{prefix} <red>Unknown Paper subcommand. Use <gold>/riveauth help'
   search-empty: '{prefix} <red>No accounts matched that search.'
-  session-header: '{prefix} <green>Active sessions'
-  session-empty: '{prefix} <red>There are no active sessions.'
-  premium-list-header: '{prefix} <green>Reserved premium usernames'
   conflict-header: '{prefix} <green>Unresolved ownership conflicts'
   ip-empty: '{prefix} <red>No accounts are associated with that IP.'
   audit-header:
@@ -405,7 +420,8 @@ admin:
   lock-success: '{prefix} <green>You have successfully locked <gold>{displayname}<green>.'
   unlock-success: '{prefix} <green>You have successfully unlocked <gold>{displayname}<green>.'
   lock-missing: '{prefix} <red>No matching account was found.'
-  rename-success: '{prefix} <green>You have successfully renamed <gold>{displayname}<green> to <gold>{reason}<green>.'
+  rename-success: '{prefix} <green>You have successfully renamed <gold>{displayname}<green>
+    to <gold>{reason}<green>.'
   rename-missing: '{prefix} <red>No matching cracked account was found.'
   rename-invalid: '{prefix} <red>That username is not valid.'
   rename-taken: '{prefix} <red>That username is already used.'
@@ -443,4 +459,4 @@ titles:
   success-subtitle: <#6366F1>Welcome, {player}
   premium-title: <gradient:#6366F1:#22D3EE><bold>Premium account</bold></gradient>
   premium-subtitle: <#22D3EE>Sending you to the lobby
-messages-revision: 9
+messages-revision: 10

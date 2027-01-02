@@ -20,7 +20,8 @@ public final class ConfigService {
             "/messages-v5.yml",
             "/messages-v6.yml",
             "/messages-v7.yml",
-            "/messages-v8.yml"
+            "/messages-v8.yml",
+            "/messages-v9.yml"
     };
     private static final String BROKEN_SERVER_SET =
             "{prefix} <greenSet <gold>{reason}<green> to <gold>{server}<green>.";
@@ -127,6 +128,10 @@ public final class ConfigService {
         }
         if (admin.containsKey("lock-already") || admin.containsKey("accounts-footer")) {
             revision = Math.max(revision, 9);
+        }
+        if (admin.containsKey("search-header") || admin.containsKey("search-footer")
+                || admin.containsKey("premium-list-footer") || admin.containsKey("session-footer")) {
+            revision = Math.max(revision, 10);
         }
         return revision;
     }

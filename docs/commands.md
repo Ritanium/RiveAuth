@@ -34,7 +34,7 @@ Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` abort
 
 - `/ra info <player>` shows UUID, type, password hash, registration time, last login, session state, and lock state. `{hash}` and `{password_hash}` are the stored hash. Premium accounts and accounts without a password show `None`. Last login is `Online` while that player is connected, otherwise the logoff time.
 - `/ra accounts [page]` prints the header, every account line, and the footer as one message.
-- `/ra search <username>`
+- `/ra search <username>` prints the header, every match, and the footer as one message.
 - `/ra register <player>` creates a pending cracked account. The player must finish `/register`. After `/ra unregister`, the same name can be registered again.
 - `/ra unregister <player>` keeps the cracked account and stored UUID, clears the password, and requires `/register` again. It does not allocate a new UUID. A second unregister says the player is not registered.
 - `/ra setpassword <player> <password>` only if `security.allow-admin-setpassword` is true
@@ -51,8 +51,8 @@ Deleting an account does not remove a premium reservation.
 
 ### Sessions, premium and conflicts
 
-- `/ra session info/remove/clearall/list/cleanup`
-- `/ra premium info/verify/reserve/unreserve/list`
+- `/ra session info/remove/clearall/list/cleanup`. `/ra session list` prints the header, every session line, and the footer as one message.
+- `/ra premium info/verify/reserve/unreserve/list`. `/ra premium list` prints the header, every reserved name, and the footer as one message.
 - `/ra conflicts`
 - `/ra conflict info <player>`
 - `/ra conflict resolve <player> keep/rename [newname]/release/reserve/deny`

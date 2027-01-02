@@ -48,6 +48,7 @@ routing:
 
 sessions:
   enabled: true
+  hold-seconds: 3
   duration: 28800
   require-same-ip: true
   refresh-on-reconnect: false
