@@ -52,7 +52,6 @@ public final class RiveAuthVelocityPlugin {
 
     private AuthRuntime runtime;
     private BackendMessenger messenger;
-    private ConnectionListener connections;
     private final ExecutorService async = Executors.newFixedThreadPool(4, runnable -> {
         Thread thread = new Thread(runnable, "riveauth-async");
         thread.setDaemon(true);
@@ -73,8 +72,7 @@ public final class RiveAuthVelocityPlugin {
             this.runtime = new AuthRuntime(dataDirectory, logger);
             this.messenger = new BackendMessenger(this);
             proxy.getChannelRegistrar().register(BackendMessenger.CHANNEL);
-            this.connections = new ConnectionListener(this);
-            proxy.getEventManager().register(this, connections);
+            proxy.getEventManager().register(this, new ConnectionListener(this));
             proxy.getEventManager().register(this, new RestrictionListener(this));
             registerCommands();
             runtime.events().subscribe(authEvent -> logger.debug(authEvent.getClass().getSimpleName()
@@ -136,21 +134,6 @@ public final class RiveAuthVelocityPlugin {
     public void removePending(UUID id) {
         pending.remove(id);
         displayNames.forgetConnection(id);
-        if (connections != null) {
-            connections.clearChallenge(id);
-        }
-    }
-
-    public void ensureLoginChallenge(Player player) {
-        if (connections != null) {
-            connections.ensureLoginChallenge(player);
-        }
-    }
-
-    public void stopLoginChallenge(Player player) {
-        if (connections != null) {
-            connections.stopLoginChallenge(player);
-        }
     }
 
     public void rememberDisplayName(UUID id, String username, String displayName) {

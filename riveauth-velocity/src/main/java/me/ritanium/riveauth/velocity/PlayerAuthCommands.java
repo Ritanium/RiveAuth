@@ -114,7 +114,6 @@ public final class PlayerAuthCommands implements SimpleCommand {
             }
             pending.unauthenticate();
             plugin.messenger().sendAuthState(player);
-            plugin.ensureLoginChallenge(player);
         }
     }
 
@@ -124,7 +123,6 @@ public final class PlayerAuthCommands implements SimpleCommand {
         if (result.success()) {
             pending.unauthenticate();
             plugin.messenger().sendAuthState(player);
-            plugin.ensureLoginChallenge(player);
             plugin.proxy().getServer(plugin.runtime().configs().config().authServer())
                     .ifPresent(server -> player.createConnectionRequest(server).fireAndForget());
         }
@@ -149,7 +147,6 @@ public final class PlayerAuthCommands implements SimpleCommand {
             return;
         }
         pending.authenticate(AuthOutcome.authenticated(result.account(), result.sessionExpiresAt(), result.messageKey()));
-        plugin.stopLoginChallenge(player);
         plugin.runtime().markLive(player.getUniqueId(), new me.ritanium.riveauth.auth.AuthRuntime.LiveAuth(
                 true, true, result.account().type(), player.getUsername(), pending.ip()));
         boolean dedicated = dedicatedAuthServer();

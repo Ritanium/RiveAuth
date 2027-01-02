@@ -1,12 +1,5 @@
 # Changelog
 
-## 1.1.3 - 2027-01-02
-
-- Stop `/logout` on the auth server from starting a flood of login reminders. Paper's `AUTH_CONFIRM` no longer asks Velocity for another auth state, and a repeated unauthenticated state no longer replays the login prompt.
-- Keep one reminder loop per player. `/logout` while the player is already waiting to log in does not start a second loop. After a real logout, reminders continue at `authentication.reminder-interval`.
-- Honor `titles.enabled` in `config.yml`. When titles are off, login, register, success, and premium titles are not sent.
-- Do not send the login reminder on the action bar. The shipped config has no action-bar enable flag, and that prompt was not shown before this bug.
-
 ## 1.1.2 - 2027-01-02
 
 - Replace `{hash}` on `/ra info <player>` with the stored password hash. `{password_hash}` still works.

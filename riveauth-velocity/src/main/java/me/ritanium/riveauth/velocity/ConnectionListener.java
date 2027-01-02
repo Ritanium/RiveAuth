@@ -14,13 +14,10 @@ import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ServerConnection;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
-import com.velocitypowered.api.scheduler.ScheduledTask;
 import com.velocitypowered.api.util.GameProfile;
 import me.ritanium.riveauth.api.event.RiveAuthOwnershipConflictEvent;
-import me.ritanium.riveauth.auth.AuthChallenge;
 import me.ritanium.riveauth.auth.AuthOutcome;
 import me.ritanium.riveauth.auth.AuthRuntime;
-import me.ritanium.riveauth.auth.LoginChallenge;
 import me.ritanium.riveauth.auth.PreLoginDecision;
 import me.ritanium.riveauth.network.DisplayNamePayload;
 import me.ritanium.riveauth.network.MessageTypes;
@@ -42,9 +39,6 @@ public final class ConnectionListener {
     private final RiveAuthVelocityPlugin plugin;
     private final Map<String, AuthOutcome> loginOutcomes = new ConcurrentHashMap<>();
     private final Map<String, UUID> offlineIdentities = new ConcurrentHashMap<>();
-    private final Map<UUID, LoginChallenge> challenges = new ConcurrentHashMap<>();
-    private final Map<UUID, ScheduledTask> reminderTasks = new ConcurrentHashMap<>();
-    private final Map<UUID, ScheduledTask> timeoutTasks = new ConcurrentHashMap<>();
 
     public ConnectionListener(RiveAuthVelocityPlugin plugin) {
         this.plugin = plugin;
@@ -144,7 +138,6 @@ public final class ConnectionListener {
                     outcome.messageKey(),
                     MessageSupport.placeholders(plugin, player.getUsername(), null, null)
             ));
-            challenge(player.getUniqueId()).onJoin(false);
             scheduleTimeout(player);
             scheduleReminders(player);
         } else {
@@ -220,7 +213,6 @@ public final class ConnectionListener {
     @Subscribe
     public void onDisconnect(DisconnectEvent event) {
         Player player = event.getPlayer();
-        clearChallenge(player.getUniqueId());
         plugin.removePending(player.getUniqueId());
         plugin.runtime().clearLive(player.getUniqueId());
         loginOutcomes.remove(player.getUniqueId().toString());
@@ -245,10 +237,8 @@ public final class ConnectionListener {
             plugin.logger().warn("Rejected backend authentication message: " + verified.reason());
             return;
         }
-        if (AuthChallenge.replyWithAuthState(verified.type())) {
+        if (verified.type() == MessageTypes.AUTH_REQUEST || verified.type() == MessageTypes.AUTH_CONFIRM) {
             plugin.messenger().sendAuthState(player);
-            plugin.messenger().requestDisplayName(player);
-        } else if (verified.type() == MessageTypes.AUTH_CONFIRM) {
             plugin.messenger().requestDisplayName(player);
         } else if (verified.type() == MessageTypes.DISPLAY_NAME) {
             try {
@@ -311,82 +301,28 @@ public final class ConnectionListener {
         }).delay(Duration.ofSeconds(hold)).schedule();
     }
 
-    void ensureLoginChallenge(Player player) {
-        PendingAuth pending = plugin.pending(player.getUniqueId());
-        if (pending == null || pending.authenticated() || !player.isActive()) {
-            return;
-        }
-        LoginChallenge challenge = challenge(player.getUniqueId());
-        challenge.onLogout();
-        scheduleTimeout(player);
-        scheduleReminders(player);
-    }
-
-    void stopLoginChallenge(Player player) {
-        LoginChallenge challenge = challenges.get(player.getUniqueId());
-        if (challenge != null) {
-            challenge.onAuthenticated();
-        }
-        cancelTask(reminderTasks.remove(player.getUniqueId()));
-        cancelTask(timeoutTasks.remove(player.getUniqueId()));
-    }
-
-    void clearChallenge(UUID playerId) {
-        challenges.remove(playerId);
-        cancelTask(reminderTasks.remove(playerId));
-        cancelTask(timeoutTasks.remove(playerId));
-    }
-
-    private LoginChallenge challenge(UUID playerId) {
-        return challenges.computeIfAbsent(playerId, id -> new LoginChallenge());
-    }
-
     private void scheduleTimeout(Player player) {
-        if (timeoutTasks.containsKey(player.getUniqueId())) {
-            return;
-        }
         int timeout = plugin.runtime().configs().config().authTimeoutSeconds();
-        ScheduledTask task = plugin.proxy().getScheduler().buildTask(plugin, () -> {
-            timeoutTasks.remove(player.getUniqueId());
+        plugin.proxy().getScheduler().buildTask(plugin, () -> {
             PendingAuth pending = plugin.pending(player.getUniqueId());
             if (pending != null && !pending.authenticated() && player.isActive()) {
                 player.disconnect(kick("timeout.kick", player.getUsername()));
             }
         }).delay(Duration.ofSeconds(timeout)).schedule();
-        timeoutTasks.put(player.getUniqueId(), task);
     }
 
     private void scheduleReminders(Player player) {
-        if (reminderTasks.containsKey(player.getUniqueId())) {
-            return;
-        }
-        LoginChallenge challenge = challenge(player.getUniqueId());
-        if (!challenge.remindersRunning()) {
-            challenge.startReminders();
-        }
         int interval = Math.max(3, plugin.runtime().configs().config().reminderIntervalSeconds());
-        ScheduledTask scheduled = plugin.proxy().getScheduler().buildTask(plugin, task -> {
+        plugin.proxy().getScheduler().buildTask(plugin, task -> {
             PendingAuth pending = plugin.pending(player.getUniqueId());
             if (pending == null || pending.authenticated() || !player.isActive()) {
                 task.cancel();
-                reminderTasks.remove(player.getUniqueId(), task);
-                LoginChallenge current = challenges.get(player.getUniqueId());
-                if (current != null) {
-                    current.stopReminders();
-                }
                 return;
             }
             String key = pending.outcome().status() == AuthOutcome.Status.NEED_REGISTER ? "register.reminder" : "login.reminder";
             player.sendMessage(plugin.runtime().configs().messages().component(
                     key, MessageSupport.placeholders(plugin, player.getUsername(), null, null)));
         }).repeat(Duration.ofSeconds(interval)).schedule();
-        reminderTasks.put(player.getUniqueId(), scheduled);
-    }
-
-    private static void cancelTask(ScheduledTask task) {
-        if (task != null) {
-            task.cancel();
-        }
     }
 
     private void notifyConflict(String username) {

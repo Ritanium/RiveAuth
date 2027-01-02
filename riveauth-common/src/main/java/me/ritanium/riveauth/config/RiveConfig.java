@@ -179,10 +179,6 @@ public final class RiveConfig {
         return integer("authentication.reminder-interval", 5);
     }
 
-    public boolean titlesEnabled() {
-        return bool("titles.enabled", true);
-    }
-
     public int maximumAttempts() {
         return integer("authentication.maximum-attempts", 5);
     }
