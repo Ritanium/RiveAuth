@@ -60,12 +60,12 @@ class MessagesMigrationTest {
         Map<String, Object> premium = YamlFiles.asMap(updated.get("premium"));
         assertTrue(premium.get("cracked-rejected") instanceof List<?>);
         List<?> reject = (List<?>) premium.get("cracked-rejected");
-        assertEquals("<gold><b><RiveMC</b></gold>", String.valueOf(reject.getFirst()));
+        assertEquals("<gold><b>RiveMC</b></gold>", String.valueOf(reject.getFirst()));
         assertTrue(reject.stream().anyMatch(line -> String.valueOf(line).contains("{discord}")));
         assertTrue(premium.get("cracked-hostname") instanceof List<?>);
         List<?> hostname = (List<?>) premium.get("cracked-hostname");
         assertEquals("<red>Premium accounts cannot using this ip address.", String.valueOf(hostname.get(2)));
-        assertEquals(7, ((Number) updated.get("messages-revision")).intValue());
+        assertEquals(8, ((Number) updated.get("messages-revision")).intValue());
         Map<String, Object> premiumAfter = YamlFiles.asMap(updated.get("premium"));
         List<?> hostnameAfter = (List<?>) premiumAfter.get("cracked-hostname");
         assertTrue(hostnameAfter.stream().anyMatch(line -> String.valueOf(line).contains("premium.localhost")));
@@ -99,7 +99,7 @@ class MessagesMigrationTest {
         assertTrue(hostname.stream().anyMatch(line -> String.valueOf(line).contains("{discord}")));
         List<?> protectedKick = (List<?>) premium.get("protected");
         assertTrue(protectedKick.stream().anyMatch(line -> String.valueOf(line).contains("registered in our databases")));
-        assertEquals(7, ((Number) updated.get("messages-revision")).intValue());
+        assertEquals(8, ((Number) updated.get("messages-revision")).intValue());
     }
 
     @Test
@@ -120,7 +120,7 @@ class MessagesMigrationTest {
         assertEquals("{prefix} <#34D399>Custom set {reason}", String.valueOf(admin.get("server-set")));
         assertEquals("{prefix} <green>Successfully authenticated!",
                 String.valueOf(YamlFiles.asMap(updated.get("login")).get("success")));
-        assertEquals(7, ((Number) updated.get("messages-revision")).intValue());
+        assertEquals(8, ((Number) updated.get("messages-revision")).intValue());
 
         Files.writeString(messages, """
                 admin:
@@ -174,7 +174,7 @@ class MessagesMigrationTest {
         assertTrue(header.stream().anyMatch(line -> String.valueOf(line).contains("Audit History")));
         assertEquals(" <dark_gray>◆ <green>{reason}", String.valueOf(lines.getFirst()));
         assertEquals("", String.valueOf(footer.getFirst()));
-        assertEquals(7, ((Number) updated.get("messages-revision")).intValue());
+        assertEquals(8, ((Number) updated.get("messages-revision")).intValue());
     }
 
     @Test
@@ -198,7 +198,27 @@ class MessagesMigrationTest {
         List<?> help = (List<?>) YamlFiles.asMap(updated.get("help")).get("admin");
         assertTrue(help.stream().noneMatch(line -> String.valueOf(line).contains("resetpassword")));
         assertTrue(YamlFiles.asMap(updated.get("admin")).containsKey("delete-console"));
-        assertEquals(7, ((Number) updated.get("messages-revision")).intValue());
+        assertEquals(8, ((Number) updated.get("messages-revision")).intValue());
+    }
+
+    @Test
+    void colorOnlyEditsAreKeptOnReload() throws Exception {
+        Path messages = dataDir.resolve("messages.yml");
+        String shipped;
+        try (InputStream in = MessagesMigrationTest.class.getResourceAsStream("/messages.yml")) {
+            shipped = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        Files.writeString(messages, shipped.replace(
+                "database-ok: '{prefix} <#34D399>Database connectivity is healthy.'",
+                "database-ok: '{prefix} <green>Database connectivity is healthy.'"));
+
+        ConfigService configs = new ConfigService(dataDir, new JulLogger(Logger.getLogger("test"), false));
+        configs.load();
+        configs.reloadMessagesAndSafeConfig();
+        Map<String, Object> updated = YamlFiles.load(messages);
+        assertEquals("{prefix} <green>Database connectivity is healthy.",
+                String.valueOf(YamlFiles.asMap(updated.get("admin")).get("database-ok")));
+        assertTrue(YamlFiles.asMap(updated.get("admin")).containsKey("delete-console"));
     }
 
     @Test

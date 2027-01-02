@@ -18,7 +18,8 @@ public final class ConfigService {
             "/messages-v3.yml",
             "/messages-v4.yml",
             "/messages-v5.yml",
-            "/messages-v6.yml"
+            "/messages-v6.yml",
+            "/messages-v7.yml"
     };
     private static final String BROKEN_SERVER_SET =
             "{prefix} <greenSet <gold>{reason}<green> to <gold>{server}<green>.";
@@ -96,8 +97,12 @@ public final class ConfigService {
         Map<String, Object> defaults = YamlFiles.loadResource("/messages.yml");
         Map<String, Object> current = YamlFiles.load(messagesPath);
         boolean changed = false;
+        int revision = detectRevision(current);
         for (String previousResource : PREVIOUS_MESSAGES) {
             Map<String, Object> previous = loadPreviousMessages(previousResource);
+            if (resourceRevision(previousResource, previous) < revision) {
+                continue;
+            }
             changed |= migrate(previous, defaults, current);
             changed |= removeObsoleteDefaults(previous, defaults, current);
         }
@@ -107,6 +112,44 @@ public final class ConfigService {
         if (changed) {
             YamlFiles.save(messagesPath, current);
             logger.info("Updated messages.yml with new defaults while keeping custom edits.");
+        }
+    }
+
+    static int detectRevision(Map<String, Object> current) {
+        int revision = readRevision(current);
+        Map<String, Object> admin = YamlFiles.asMap(current.get("admin"));
+        if (admin.containsKey("delete-console") || admin.containsKey("unregister-success")) {
+            revision = Math.max(revision, 7);
+        }
+        return revision;
+    }
+
+    static int resourceRevision(String resource, Map<String, Object> previous) {
+        int stored = readRevision(previous);
+        if (stored > 0) {
+            return stored;
+        }
+        if (resource != null && resource.contains("messages-v1")) {
+            return 1;
+        }
+        return 0;
+    }
+
+    private static int readRevision(Map<String, Object> current) {
+        if (current == null) {
+            return 0;
+        }
+        Object raw = current.get("messages-revision");
+        if (raw instanceof Number number) {
+            return number.intValue();
+        }
+        if (raw == null) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(String.valueOf(raw).trim());
+        } catch (NumberFormatException ex) {
+            return 0;
         }
     }
 

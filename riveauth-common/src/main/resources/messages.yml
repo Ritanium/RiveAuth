@@ -32,7 +32,7 @@ premium:
   - <gray>{discord}
   no-password: '{prefix} <red>Premium accounts do not use passwords.'
   cracked-rejected:
-  - <gold><b><RiveMC</b></gold>
+  - <gold><b>RiveMC</b></gold>
   - ''
   - <red>Cracked accounts cannot using this ip address.
   - '<gray>Please reconnect using the cracked address:'
@@ -165,8 +165,8 @@ help:
   - <gray>/ra <white>search <yellow><username> <dark_gray>- <gold>Search accounts
   - <gray>/ra <white>register <yellow><player> <dark_gray>- <gold>Create a pending
     cracked account
-  - <gray>/ra <white>unregister <yellow><player> <dark_gray>- <gold>Clear a cracked
-    password and keep the UUID
+  - <gray>/ra <white>unregister <yellow><player> <dark_gray>- <gold>Remove a cracked
+    registration
   - <gray>/ra <white>setpassword <yellow><player> <yellow><password> <dark_gray>-
     <gold>Set a password if enabled
   - <gray>/ra <white>forcechangepassword <yellow><player> <dark_gray>- <gold>Require
@@ -177,17 +177,19 @@ help:
   - <gray>/ra <white>unlock <yellow><player> <dark_gray>- <gold>Unlock an account
   - <gray>/ra <white>rename <yellow><player> <yellow><newname> <dark_gray>- <gold>Rename
     an account
-  - <gray>/ra <white>deleteaccount <yellow><player> <dark_gray>- <gold>Reset a cracked
-    account from console
+  - <gray>/ra <white>deleteaccount <yellow><player> <dark_gray>- <gold>Delete an account
   - <gray>/ra <white>session info/remove/clearall/list/cleanup <dark_gray>- <gold>Session
     information
   - <gray>/ra <white>premium info/verify/reserve/unreserve/list <dark_gray>- <gold>Premium
     information
   - <gray>/ra <white>conflicts <dark_gray>- <gold>List ownership conflicts
   - <gray>/ra <white>conflict info/resolve <dark_gray>- <gold>Resolve ownership conflicts
-  - <gray>/ra <white>attempts <yellow><player> <dark_gray>- <gold>Show login attempts for a player
-  - <gray>/ra <white>clearattempts <yellow><player> <dark_gray>- <gold>Clear login attempts for a player
-  - <gray>/ra <white>ipinfo <yellow><ip> <dark_gray>- <gold>Show information about an ip address
+  - <gray>/ra <white>attempts <yellow><player> <dark_gray>- <gold>Show login attempts
+    for a player
+  - <gray>/ra <white>clearattempts <yellow><player> <dark_gray>- <gold>Clear login
+    attempts for a player
+  - <gray>/ra <white>ipinfo <yellow><ip> <dark_gray>- <gold>Show information about
+    an ip address
   - <gray>/ra <white>ipblock <yellow><ip> <dark_gray>- <gold>Block an ip address
   - <gray>/ra <white>ipunblock <yellow><ip> <dark_gray>- <gold>Unblock an ip address
   - <gray>/ra <white>audit <yellow><player> <dark_gray>- <gold>Audit information
@@ -204,10 +206,13 @@ help:
   - <gray>/ra <white>spawn <dark_gray>- <gold>Show the spawn of the plugin
   - <gray>/ra <white>delspawn <dark_gray>- <gold>Delete the spawn of the plugin
   - <gray>/ra <white>setloginspawn <dark_gray>- <gold>Set the login spawn of the plugin
-  - <gray>/ra <white>setregisterspawn <dark_gray>- <gold>Set the register spawn of the plugin
+  - <gray>/ra <white>setregisterspawn <dark_gray>- <gold>Set the register spawn of
+    the plugin
   - <gray>/ra <white>setafterspawn <dark_gray>- <gold>Set the after spawn of the plugin
-  - <gray>/ra <white>setauthserver <yellow><server> <dark_gray>- <gold>Set the auth server
-  - <gray>/ra <white>setdefaultserver <yellow><server> <dark_gray>- <gold>Default server information
+  - <gray>/ra <white>setauthserver <yellow><server> <dark_gray>- <gold>Set the auth
+    server
+  - <gray>/ra <white>setdefaultserver <yellow><server> <dark_gray>- <gold>Default
+    server information
   - ' <b><st><gold>----------</gold></st></b> <gray>End of help</gray> <b><st><gold>----------</gold></st></b>'
   paper:
   - ' &6&l&m----------&r &f&lRiveMC Auth &6&l&m----------'
@@ -224,76 +229,38 @@ admin:
   - ''
   - ' <dark_gray>◆ <gray>UUID: <green>{uuid}'
   - ' <dark_gray>◆ <gray>Type: <green>{account_type}'
-  - ' <dark_gray>◆ <gray>Locked: <green>{reason}'
-  - ' <dark_gray>◆ <gray>Password Hash: <green>{password_hash}'
+  - ' <dark_gray>◆ <gray>Password Hash: <green>{hash}'
   - ' <dark_gray>◆ <gray>Registered at: <green>{registered_at}'
   - ' <dark_gray>◆ <gray>Last Login: <green>{last_login}'
   - ' <dark_gray>◆ <gray>Session: {session}'
+  - ' <dark_gray>◆ <gray>Locked: <green>{reason}'
   - ''
   reloaded: '{prefix} <green>Configuration and messages reloaded.'
   version: '{prefix} <green>RiveAuth <gold>{version} <green>by <gold>R1tanium'
   debug-on: '{prefix} <green>Debug logging enabled.'
   debug-off: '{prefix} <green>Debug logging disabled.'
   not-found: '{prefix} <red>No matching account was found.'
-  unregister-success: '{prefix} <green>Cleared the password for <gold>{displayname}<green>.
-    They must /register again. The stored UUID was kept.'
-  unregister-missing: '{prefix} <red>No matching account was found.'
-  unregister-premium: '{prefix} <red><gold>{displayname}<red> is a premium account
-    and cannot be unregistered.'
-  unregister-error: '{prefix} <red>Could not unregister that account. Check the server
-    log for details.'
-  delete-success: '{prefix} <green>Reset the cracked account for <gold>{displayname}<green>
-    and assigned a new UUID.'
-  delete-missing: '{prefix} <red>No matching account was found.'
-  delete-premium: '{prefix} <red><gold>{displayname}<red> is a premium account and
-    cannot be deleted.'
-  delete-console: '{prefix} <red>Only the console can delete an account.'
-  delete-error: '{prefix} <red>Could not delete that account. Check the server log
-    for details.'
-  delete-kick:
-  - <gold><b>RiveMC</b></gold>
-  - ''
-  - <red>Your account was reset by an administrator.
-  - <gray>Reconnect and register again with /register <password> <confirm>
-  setpassword-success: '{prefix} <green>Updated the password for <gold>{displayname}<green>.'
-  setpassword-missing: '{prefix} <red>No matching cracked account was found.'
-  setpassword-invalid: '{prefix} <red>That password does not meet the server requirements.'
-  forcechange-success: '{prefix} <green><gold>{displayname}<green> must change their
-    password after they log in.'
-  forcechange-missing: '{prefix} <red>No matching cracked account was found.'
-  forcelogout-success: '{prefix} <green>Ended the session for <gold>{displayname}<green>.'
-  forcelogout-missing: '{prefix} <red>No matching account was found.'
-  lock-success: '{prefix} <green>Locked <gold>{displayname}<green>.'
-  unlock-success: '{prefix} <green>Unlocked <gold>{displayname}<green>.'
-  lock-missing: '{prefix} <red>No matching account was found.'
-  rename-success: '{prefix} <green>Renamed <gold>{displayname}<green> to <gold>{reason}<green>.'
-  rename-missing: '{prefix} <red>No matching cracked account was found.'
-  rename-invalid: '{prefix} <red>That username is not valid.'
-  rename-taken: '{prefix} <red>That username is already used.'
-  session-removed: '{prefix} <green>Removed the session for <gold>{displayname}<green>.'
-  session-remove-missing: '{prefix} <red>No matching account was found.'
-  session-cleared: '{prefix} <green>Cleared every stored session.'
-  premium-reserved: '{prefix} <green>Reserved <gold>{displayname}<green> as a premium
-    username.'
-  premium-reserve-invalid: '{prefix} <red>That username is not valid.'
-  unreserve-success: '{prefix} <green>Removed the premium reservation for <gold>{displayname}<green>.'
-  unreserve-missing: '{prefix} <red>That username is not reserved.'
-  attempts-cleared: '{prefix} <green>Cleared login attempts for <gold>{displayname}<green>.'
-  ip-blocked: '{prefix} <green>Blocked <gold>{ip}<green>.'
-  ip-unblocked: '{prefix} <green>Unblocked <gold>{ip}<green>.'
   setup:
-  - '{prefix} <#94A3B8>Current setup'
-  - '<#94A3B8>Auth server: <#FFFFFF>{server}'
-  - '<#94A3B8>Default server: <#FFFFFF>{reason}'
+  - ''
+  - <gold>            <b>Current Setup</b></gold>
+  - ''
+  - ' <dark_gray>◆ <gray>Auth server: <green>{server}'
+  - ' <dark_gray>◆ <gray>Default server: <green>{reason}'
+  - ''
   setup-help:
-  - '{prefix} <#94A3B8>Setup checklist'
-  - <#94A3B8>1. Create Velocity servers matching network.auth-server and network.default-server.
-  - <#94A3B8>2. Copy network.shared-secret to every Paper backend.
-  - <#94A3B8>3. Enable Velocity modern forwarding and firewall backend ports.
-  - <#94A3B8>4. On the auth Paper server run /riveauth setspawn and /riveauth setafterspawn.
-  - <#94A3B8>5. Point cracked players at routing.cracked-hostname.
-  checksetup-ok: '{prefix} <#34D399>Setup looks complete.'
-  checksetup-problem: '{prefix} <#F87171>Setup problem: <#FFFFFF>{reason}'
+  - ''
+  - <gold>            <b>Setup Checklist</b></gold>
+  - ''
+  - ' <dark_gray>◆ <gray>1. <green>Create Velocity servers matching network.auth-server
+    and network.default-server.'
+  - ' <dark_gray>◆ <gray>2. <green>Copy network.shared-secret to every Paper backend.'
+  - ' <dark_gray>◆ <gray>3. <green>Enable Velocity modern forwarding and firewall
+    backend ports.'
+  - ' <dark_gray>◆ <gray>4. <green>On the auth Paper server run /riveauth setspawn
+    and /riveauth setafterspawn.'
+  - ' <dark_gray>◆ <gray>5. <green>Point cracked players at routing.cracked-hostname.'
+  checksetup-ok: '{prefix} <green>Setup looks perfect.'
+  checksetup-problem: '{prefix} <red>Setup problem: <#FFFFFF>{reason}'
   accounts-header: '{prefix} <#94A3B8>Accounts page <#FFFFFF>{page}<#94A3B8> of <#FFFFFF>{pages}<#94A3B8>
     (<#FFFFFF>{total}<#94A3B8> total)'
   account-line: '{prefix} <#FFFFFF>{displayname} <#94A3B8>{account_type} <#64748B>id
@@ -356,7 +323,8 @@ admin:
     and reserved <#FFFFFF>{displayname}<#34D399> for the verified premium owner.'
   conflict-blocked: '{prefix} <green>Rename or release the cracked account before
     reserving <gold>{displayname}<green>.'
-  attempts: '{prefix} <green>Failed login attempts for <gold>{displayname}<red>: <gold>{attempts} attempt(s)'
+  attempts: '{prefix} <green>Failed login attempts for <gold>{displayname}<red>: <gold>{attempts}
+    attempt(s)'
   ip-info:
   - ''
   - <gold>            <b>IP Information</b></gold>
@@ -402,6 +370,52 @@ admin:
   - ''
   audit-footer:
   - ''
+  unregister-success: '{prefix} <green>Cleared the password for <gold>{displayname}<green>.
+    They must /register again. The stored UUID was kept.'
+  unregister-missing: '{prefix} <red>No matching account was found.'
+  unregister-premium: '{prefix} <red><gold>{displayname}<red> is a premium account
+    and cannot be unregistered.'
+  unregister-error: '{prefix} <red>Could not unregister that account. Check the server
+    log for details.'
+  delete-success: '{prefix} <green>Reset the cracked account for <gold>{displayname}<green>
+    and assigned a new UUID.'
+  delete-missing: '{prefix} <red>No matching account was found.'
+  delete-premium: '{prefix} <red><gold>{displayname}<red> is a premium account and
+    cannot be deleted.'
+  delete-console: '{prefix} <red>Only the console can delete an account.'
+  delete-error: '{prefix} <red>Could not delete that account. Check the server log
+    for details.'
+  delete-kick:
+  - <gold><b>RiveMC</b></gold>
+  - ''
+  - <red>Your account was reset by an administrator.
+  - <gray>Reconnect and register again with /register <password> <confirm>
+  setpassword-success: '{prefix} <green>Updated the password for <gold>{displayname}<green>.'
+  setpassword-missing: '{prefix} <red>No matching cracked account was found.'
+  setpassword-invalid: '{prefix} <red>That password does not meet the server requirements.'
+  forcechange-success: '{prefix} <green><gold>{displayname}<green> must change their
+    password after they log in.'
+  forcechange-missing: '{prefix} <red>No matching cracked account was found.'
+  forcelogout-success: '{prefix} <green>Ended the session for <gold>{displayname}<green>.'
+  forcelogout-missing: '{prefix} <red>No matching account was found.'
+  lock-success: '{prefix} <green>You have successfully locked <gold>{displayname}<green>.'
+  unlock-success: '{prefix} <green>You have successfully unlocked <gold>{displayname}<green>.'
+  lock-missing: '{prefix} <red>No matching account was found.'
+  rename-success: '{prefix} <green>You have successfully renamed <gold>{displayname}<green> to <gold>{reason}<green>.'
+  rename-missing: '{prefix} <red>No matching cracked account was found.'
+  rename-invalid: '{prefix} <red>That username is not valid.'
+  rename-taken: '{prefix} <red>That username is already used.'
+  session-removed: '{prefix} <green>Removed the session for <gold>{displayname}<green>.'
+  session-remove-missing: '{prefix} <red>No matching account was found.'
+  session-cleared: '{prefix} <green>Cleared every stored session.'
+  premium-reserved: '{prefix} <green>Reserved <gold>{displayname}<green> as a premium
+    username.'
+  premium-reserve-invalid: '{prefix} <red>That username is not valid.'
+  unreserve-success: '{prefix} <green>Removed the premium reservation for <gold>{displayname}<green>.'
+  unreserve-missing: '{prefix} <red>That username is not reserved.'
+  attempts-cleared: '{prefix} <green>Cleared login attempts for <gold>{displayname}<green>.'
+  ip-blocked: '{prefix} <green>Blocked <gold>{ip}<green>.'
+  ip-unblocked: '{prefix} <green>Unblocked <gold>{ip}<green>.'
 titles:
   login-title: <gradient:#6366F1:#22D3EE><bold>Login</bold></gradient>
   login-subtitle: <#22D3EE>/login [password]
@@ -411,4 +425,4 @@ titles:
   success-subtitle: <#6366F1>Welcome, {player}
   premium-title: <gradient:#6366F1:#22D3EE><bold>Premium account</bold></gradient>
   premium-subtitle: <#22D3EE>Sending you to the lobby
-messages-revision: 7
+messages-revision: 8

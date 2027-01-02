@@ -7,8 +7,9 @@ import me.ritanium.riveauth.RiveAuthVersion;
 import me.ritanium.riveauth.api.AccountType;
 import me.ritanium.riveauth.auth.AuthService;
 import me.ritanium.riveauth.command.AdminCompletions;
+import me.ritanium.riveauth.command.AdminConfirmations;
 import me.ritanium.riveauth.command.AdminUsage;
-import me.ritanium.riveauth.util.AdminTimes;
+import me.ritanium.riveauth.util.InfoPlaceholders;
 import me.ritanium.riveauth.database.AccountRecord;
 import me.ritanium.riveauth.database.AuditEntry;
 import me.ritanium.riveauth.database.ConflictRecord;
@@ -127,16 +128,11 @@ public final class AdminCommands implements SimpleCommand {
                 || plugin.proxy().getPlayer(args[1]).isPresent();
         Optional<SessionRecord> session = plugin.runtime().repository().findSession(record.id());
         boolean sessionActive = session.isPresent() && !session.get().expired(Instant.now());
-        send(source, "admin.info", Map.of(
-                "username", record.username(),
-                "account_type", record.type().name(),
-                "uuid", record.premiumUuid() == null ? record.offlineUuid().toString() : record.premiumUuid().toString(),
-                "locked", String.valueOf(record.locked()),
-                "reason", String.valueOf(record.locked()),
-                "password_hash", record.passwordHash() == null || record.passwordHash().isBlank() ? "-" : record.passwordHash(),
-                "registered_at", AdminTimes.format(record.registeredAt()),
-                "last_login", online ? "Online" : AdminTimes.format(record.lastLoginAt()),
-                "session", sessionActive ? "<green>Active" : "<red>Inactive"
+        send(source, "admin.info", InfoPlaceholders.of(
+                record,
+                online,
+                sessionActive,
+                record.premiumUuid() == null ? record.offlineUuid().toString() : record.premiumUuid().toString()
         ));
     }
 
@@ -786,6 +782,22 @@ public final class AdminCommands implements SimpleCommand {
             send(source, "admin.delete-console");
             return;
         }
+        if (!require(source, Permissions.UNREGISTER)) {
+            return;
+        }
+        if (args.length < 2) {
+            usage(source, "deleteaccount <player>");
+            return;
+        }
+        Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(args[1]);
+        if (account.isEmpty()) {
+            send(source, "admin.delete-missing", Map.of("username", args[1]));
+            return;
+        }
+        if (!AdminConfirmations.deleteNeedsConfirm(account.get())) {
+            send(source, "admin.delete-premium", Map.of("username", account.get().username()));
+            return;
+        }
         confirm(source, "deleteaccount", args);
     }
 
@@ -804,12 +816,32 @@ public final class AdminCommands implements SimpleCommand {
             usage(source, "unregister <player>");
             return;
         }
+        if ("unregister".equals(action)) {
+            Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(args[1]);
+            if (account.isEmpty()) {
+                send(source, "admin.unregister-missing", Map.of("username", args[1]));
+                return;
+            }
+            if (!AdminConfirmations.unregisterNeedsConfirm(account.get())) {
+                send(source, "admin.unregister-premium", Map.of("username", account.get().username()));
+                return;
+            }
+        }
         if ("deleteaccount".equals(action) && args.length < 2) {
             usage(source, "deleteaccount <player>");
             return;
         }
         if ("unreserve".equals(action) && args.length < 3) {
             usage(source, "premium unreserve <username>");
+            return;
+        }
+        if ("unreserve".equals(action) && !plugin.runtime().repository().isReserved(args[2])) {
+            send(source, "admin.unreserve-missing", Map.of("username", args[2]));
+            return;
+        }
+        if ("conflict-resolve".equals(action) && args.length >= 3
+                && plugin.runtime().repository().findConflict(args[2]).isEmpty()) {
+            send(source, "admin.conflict-missing", Map.of("username", args[2]));
             return;
         }
         pending.put(actor(source), new PendingAction(action, args, Instant.now().plusSeconds(30)));

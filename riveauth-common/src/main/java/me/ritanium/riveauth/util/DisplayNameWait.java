@@ -7,8 +7,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Bounds how long a command reply may wait for a rank prefix. A cached or
- * quickly returned prefix can be used. A slow lookup falls back to the username
- * without holding the reply for the full plugin-message timeout.
+ * quickly returned prefix can be used. An uncached lookup waits for the prefix
+ * so the first reply after logoff can include it.
  */
 public final class DisplayNameWait {
     public static final Duration SHORT_WAIT = Duration.ofMillis(150);

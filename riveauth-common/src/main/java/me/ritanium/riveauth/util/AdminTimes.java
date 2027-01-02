@@ -17,6 +17,6 @@ public final class AdminTimes {
         if (instant == null) {
             return "-";
         }
-        return DISPLAY.format(instant).toLowerCase(Locale.US);
+        return DISPLAY.format(instant);
     }
 }

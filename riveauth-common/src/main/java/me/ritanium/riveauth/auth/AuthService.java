@@ -207,7 +207,6 @@ public final class AuthService {
                         repository.saveSession(record.id(), ip, now, expires);
                         current = new SessionRecord(record.id(), ip, now, expires);
                     }
-                    repository.updateLastLogin(record.id());
                     events.publish(new RiveAuthSessionRestoreEvent(record.offlineUuid(), record.username(), current.expiresAt()));
                     events.publish(new RiveAuthLoginEvent(record.offlineUuid(), record.username(), AccountType.CRACKED, true));
                     return AuthOutcome.authenticated(record, current.expiresAt(), "session.restored");
@@ -340,7 +339,6 @@ public final class AuthService {
                 PasswordHasher.wipe(again);
             }
             Instant expires = startSession(account, ip);
-            repository.updateLastLogin(account.id());
             repository.clearAttempts(username);
             events.publish(new RiveAuthLoginEvent(account.offlineUuid(), account.username(), AccountType.CRACKED, false));
             String key = account.mustChangePassword() ? "login.must-change" : "login.success";
@@ -375,6 +373,14 @@ public final class AuthService {
             return CommandResult.ok("password.changed", account, null);
         } catch (DatabaseException ex) {
             return CommandResult.fail("error.database");
+        }
+    }
+
+    public void recordLogoff(String username) {
+        try {
+            repository.findByUsername(username).ifPresent(account -> repository.updateLastLogin(account.id()));
+        } catch (DatabaseException ex) {
+            logger.error("Unable to store logoff time for " + username, ex);
         }
     }
 
@@ -426,7 +432,6 @@ public final class AuthService {
     }
 
     private AuthOutcome authenticatePremium(AccountRecord account, boolean firstJoin) {
-        repository.updateLastLogin(account.id());
         events.publish(new RiveAuthPremiumLoginEvent(account.premiumUuid(), account.username(), account.premiumUuid(), firstJoin));
         events.publish(new RiveAuthLoginEvent(account.premiumUuid(), account.username(), AccountType.PREMIUM, false));
         return AuthOutcome.authenticated(account, null, "premium.success");

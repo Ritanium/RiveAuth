@@ -13,7 +13,10 @@ import me.ritanium.riveauth.database.Database;
 import me.ritanium.riveauth.log.JulLogger;
 import me.ritanium.riveauth.security.PasswordHasher;
 import me.ritanium.riveauth.security.PasswordPolicy;
+import me.ritanium.riveauth.api.AccountType;
+import me.ritanium.riveauth.command.AdminConfirmations;
 import me.ritanium.riveauth.util.AdminTimes;
+import me.ritanium.riveauth.util.InfoPlaceholders;
 import me.ritanium.riveauth.util.Placeholders;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.AfterEach;
@@ -108,17 +111,71 @@ class AccountAdminTest {
                 "uuid", "uuid",
                 "account_type", "CRACKED",
                 "reason", "false",
+                "hash", "hash",
                 "password_hash", "hash",
                 "registered_at", AdminTimes.format(Instant.parse("2027-01-02T00:05:13Z")),
                 "last_login", "Online",
                 "session", "<green>Active"
         )));
         assertTrue(active.contains("Password Hash: hash"));
-        assertTrue(active.contains("Registered at: 2027-01-02 12:05:13 am"));
+        assertTrue(active.contains("Registered at: 2027-01-02 12:05:13 AM"));
         assertTrue(active.contains("Last Login: Online"));
         assertTrue(active.contains("Session: Active"));
         assertFalse(active.contains("<green>"));
+        assertFalse(active.contains("{hash}"));
         assertEquals("<green>Active", Placeholders.apply("{session}", Map.of("session", "<green>Active")));
+        assertEquals("hash", Placeholders.apply("{hash}", Map.of("hash", "hash")));
+    }
+
+    @Test
+    void infoHashPlaceholderUsesStoredHashAndNoneWhenMissing() throws Exception {
+        auth.register("Miner", "192.168.0.10", "CorrectHorse1", "CorrectHorse1");
+        AccountRecord cracked = repository.findByUsername("Miner").orElseThrow();
+        assertEquals(cracked.passwordHash(), InfoPlaceholders.hash(cracked));
+        repository.resetCrackedPassword(cracked.id());
+        AccountRecord cleared = repository.findByUsername("Miner").orElseThrow();
+        assertEquals("None", InfoPlaceholders.hash(cleared));
+
+        AccountRecord premium = repository.createPremium("Steve", UUID.randomUUID(), "192.168.0.20");
+        assertEquals(AccountType.PREMIUM, premium.type());
+        assertEquals("None", InfoPlaceholders.hash(premium));
+
+        Messages messages = new Messages(YamlFiles.loadResource("/messages.yml"));
+        String rendered = PlainTextComponentSerializer.plainText().serialize(messages.kick("admin.info", InfoPlaceholders.of(
+                premium, false, false, premium.premiumUuid().toString()
+        )));
+        assertTrue(rendered.contains("Password Hash: None"));
+        assertFalse(rendered.contains("{hash}"));
+    }
+
+    @Test
+    void lastLoginIsStoredOnLogoffAndShownOnlineWhileConnected() throws Exception {
+        auth.register("Farmer", "10.0.0.5", "CorrectHorse1", "CorrectHorse1");
+        AccountRecord beforeLogin = repository.findByUsername("Farmer").orElseThrow();
+        Instant created = beforeLogin.lastLoginAt();
+        assertTrue(auth.login("Farmer", "10.0.0.5", "CorrectHorse1").success());
+        AccountRecord afterLogin = repository.findByUsername("Farmer").orElseThrow();
+        assertEquals(created, afterLogin.lastLoginAt());
+        assertEquals("Online", InfoPlaceholders.lastLogin(true, afterLogin.lastLoginAt()));
+
+        Thread.sleep(5);
+        auth.recordLogoff("Farmer");
+        AccountRecord afterLogoff = repository.findByUsername("Farmer").orElseThrow();
+        assertTrue(afterLogoff.lastLoginAt().isAfter(created));
+        assertFalse(afterLogoff.lastLoginAt().isBefore(afterLogin.lastLoginAt()));
+        String formatted = InfoPlaceholders.lastLogin(false, afterLogoff.lastLoginAt());
+        assertTrue(formatted.endsWith(" AM") || formatted.endsWith(" PM"));
+        assertFalse(formatted.endsWith(" am") || formatted.endsWith(" pm"));
+    }
+
+    @Test
+    void premiumDeleteDoesNotNeedConfirmation() {
+        AccountRecord premium = repository.createPremium("Alex", UUID.randomUUID(), "192.168.0.30");
+        auth.register("Builder", "192.168.0.11", "CorrectHorse1", "CorrectHorse1");
+        AccountRecord cracked = repository.findByUsername("Builder").orElseThrow();
+        assertFalse(AdminConfirmations.deleteNeedsConfirm(premium));
+        assertTrue(AdminConfirmations.deleteNeedsConfirm(cracked));
+        assertFalse(AdminConfirmations.deleteNeedsConfirm(null));
     }
 
     @Test

@@ -28,7 +28,7 @@ Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` abort
 
 ### Accounts
 
-- `/ra info <player>` shows UUID, type, lock state, password hash, registration time, last login, and session state.
+- `/ra info <player>` shows UUID, type, password hash, registration time, last login, session state, and lock state. `{hash}` and `{password_hash}` are the stored hash. Premium accounts and accounts without a password show `None`. Last login is `Online` while that player is connected, otherwise the logoff time.
 - `/ra accounts [page]`
 - `/ra search <username>`
 - `/ra register <player>` creates a pending cracked account. The player must finish `/register`.
@@ -38,7 +38,7 @@ Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` abort
 - `/ra forcelogout <player>`
 - `/ra lock <player>` / `/ra unlock <player>`
 - `/ra rename <player> <newname>`
-- `/ra deleteaccount <player>` is console only. It resets a cracked account and assigns a new stored UUID. It does not work on premium accounts.
+- `/ra deleteaccount <player>` is console only. It resets a cracked account and assigns a new stored UUID. A premium account is refused immediately, before the confirmation prompt.
 
 `/ra rename` keeps the cracked account's stored UUID and moves that UUID to the new username. The player must reconnect with the new name. Inventory, ender chest and other UUID-keyed Paper data stay with that UUID on every backend. The old username no longer resolves to that account.
 

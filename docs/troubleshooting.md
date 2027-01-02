@@ -57,11 +57,11 @@ That is expected for players who are not operators and do not have a `riveauth.a
 
 ## Messages did not change after update
 
-Restart the server or run `/ra reload`. Unchanged default values in `messages.yml` are updated automatically. Custom message edits are left in place. The broken `admin.server-set` tag `<greenSet` is repaired to `<green>Set` when that exact value is still present.
+Restart the server or run `/ra reload`. Unchanged default values in `messages.yml` are updated automatically. Custom message edits are left in place, including a change that only edits the color. The broken `admin.server-set` tag `<greenSet` is repaired to `<green>Set` when that exact value is still present.
 
 ## `{displayname}` shows only the raw name
 
-Paper fills `{displayname}` from RiveCore `RankService.presentation` and the requested player's username. Velocity asks a connected backend, including for an offline target, using that account's persistent UUID. If RiveCore reports an empty prefix, the raw username is expected. If no player is connected to any backend, Velocity cannot send the plugin message and the raw username is expected. `/ra info <player>` and `/ra audit <player>` must show that player's prefix, not the command sender's. Those replies do not wait for the full display-name timeout. If the prefix is not ready yet, the raw username is shown.
+Paper fills `{displayname}` from RiveCore `RankService.presentation` and the requested player's username. Velocity asks a connected backend, including for an offline target, using that account's persistent UUID. If RiveCore reports an empty prefix, the raw username is expected. If no player is connected to any backend, Velocity cannot send the plugin message and the raw username is expected. `/ra info <player>` and `/ra audit <player>` must show that player's prefix, not the command sender's. After that player logs off, the first admin check still includes the rank prefix when it is already known or a backend can resolve it. If no prefix can be resolved, the raw username is shown.
 
 ## Sessions do not restore
 

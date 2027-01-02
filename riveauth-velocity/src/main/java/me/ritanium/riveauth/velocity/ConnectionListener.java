@@ -217,6 +217,8 @@ public final class ConnectionListener {
         plugin.runtime().clearLive(player.getUniqueId());
         loginOutcomes.remove(player.getUniqueId().toString());
         offlineIdentities.remove(Usernames.normalize(player.getUsername()));
+        String username = player.getUsername();
+        plugin.runAsync(() -> plugin.runtime().auth().recordLogoff(username));
     }
 
     @Subscribe

@@ -16,6 +16,7 @@ import me.ritanium.riveauth.database.AccountRecord;
 import me.ritanium.riveauth.network.DisplayLookups;
 import me.ritanium.riveauth.network.DisplayNameStatus;
 import me.ritanium.riveauth.util.DisplayNameIdentity;
+import me.ritanium.riveauth.util.DisplayNameStore;
 import me.ritanium.riveauth.util.DisplayNameWait;
 import me.ritanium.riveauth.util.DisplayNames;
 import org.slf4j.Logger;
@@ -46,10 +47,7 @@ public final class RiveAuthVelocityPlugin {
     private final Path dataDirectory;
     private final Slf4jLogger logger;
     private final Map<UUID, PendingAuth> pending = new ConcurrentHashMap<>();
-    private final Map<UUID, String> displayNames = new ConcurrentHashMap<>();
-    private final Map<String, UUID> displayNameIndex = new ConcurrentHashMap<>();
-    private final Map<String, String> subjectDisplayNames = new ConcurrentHashMap<>();
-    private final Map<String, Boolean> resolvedDisplayNames = new ConcurrentHashMap<>();
+    private final DisplayNameStore displayNames = new DisplayNameStore();
     private final DisplayLookups displayLookups = new DisplayLookups();
 
     private AuthRuntime runtime;
@@ -134,29 +132,12 @@ public final class RiveAuthVelocityPlugin {
     }
 
     public void removePending(UUID id) {
-        PendingAuth removed = pending.remove(id);
-        displayNames.remove(id);
-        if (removed != null) {
-            String key = removed.username().toLowerCase(java.util.Locale.ROOT);
-            displayNameIndex.remove(key);
-            subjectDisplayNames.remove(key);
-            resolvedDisplayNames.remove(key);
-        } else {
-            displayNameIndex.values().removeIf(id::equals);
-        }
+        pending.remove(id);
+        displayNames.forgetConnection(id);
     }
 
     public void rememberDisplayName(UUID id, String username, String displayName) {
-        if (id == null || displayName == null || displayName.isBlank()) {
-            return;
-        }
-        displayNames.put(id, displayName);
-        if (username != null && !username.isBlank()) {
-            String key = username.toLowerCase(java.util.Locale.ROOT);
-            displayNameIndex.put(key, id);
-            subjectDisplayNames.put(key, displayName);
-            resolvedDisplayNames.put(key, Boolean.TRUE);
-        }
+        displayNames.remember(id, username, displayName);
     }
 
     public boolean completeDisplayLookup(
@@ -169,54 +150,29 @@ public final class RiveAuthVelocityPlugin {
         boolean accepted = displayLookups.complete(requestId, connectionId, username, displayName, status);
         if (accepted && status == DisplayNameStatus.RESOLVED && username != null) {
             rememberSubjectDisplayName(username, DisplayNames.resolved(displayName, username));
-            resolvedDisplayNames.put(username.toLowerCase(java.util.Locale.ROOT), Boolean.TRUE);
+            displayNames.markResolved(username);
         }
         return accepted;
     }
 
     public void rememberSubjectDisplayName(String username, String displayName) {
-        if (username == null || username.isBlank() || displayName == null || displayName.isBlank()) {
-            return;
+        displayNames.rememberSubject(username, displayName);
+        if (username != null && !username.isBlank() && displayName != null && !displayName.isBlank()) {
+            proxy.getPlayer(username).ifPresent(player ->
+                    displayNames.remember(player.getUniqueId(), username, displayName));
         }
-        String key = username.toLowerCase(java.util.Locale.ROOT);
-        subjectDisplayNames.put(key, displayName);
-        resolvedDisplayNames.put(key, Boolean.TRUE);
-        proxy.getPlayer(username).ifPresent(player -> {
-            displayNames.put(player.getUniqueId(), displayName);
-            displayNameIndex.put(key, player.getUniqueId());
-        });
     }
 
     public String displayName(String username) {
-        if (username == null || username.isBlank() || "CONSOLE".equals(username)) {
-            return username == null ? "" : username;
-        }
-        String cached = cachedDisplayNameOrNull(username.toLowerCase(java.util.Locale.ROOT), username);
-        return DisplayNames.resolved(cached, username);
+        return displayNames.displayName(username, onlineId(username));
     }
 
     public String displayNameForReply(String username) {
-        if (username == null || username.isBlank() || "CONSOLE".equals(username)) {
-            return username == null ? "" : username;
-        }
-        String key = username.toLowerCase(java.util.Locale.ROOT);
-        String cached = cachedDisplayNameOrNull(key, username);
-        if (DisplayNameWait.readyWithoutLookup(cached, username, resolvedDisplayNames.containsKey(key))) {
-            return DisplayNameWait.cachedOrFallback(cached, username);
-        }
-        return DisplayNames.fallback(username);
+        return displayNames.forReply(username, onlineId(username));
     }
 
     public boolean displayNameReady(String username) {
-        if (username == null || username.isBlank() || "CONSOLE".equals(username)) {
-            return true;
-        }
-        String key = username.toLowerCase(java.util.Locale.ROOT);
-        return DisplayNameWait.readyWithoutLookup(
-                cachedDisplayNameOrNull(key, username),
-                username,
-                resolvedDisplayNames.containsKey(key)
-        );
+        return displayNames.ready(username, onlineId(username));
     }
 
     public CompletableFuture<String> resolveDisplayNameAsync(String username) {
@@ -230,7 +186,7 @@ public final class RiveAuthVelocityPlugin {
             return result;
         }
         proxy.getScheduler().buildTask(this, () -> result.complete(DisplayNames.fallback(username)))
-                .delay(DisplayNameWait.SHORT_WAIT)
+                .delay(DisplayNameWait.LOOKUP_TIMEOUT)
                 .schedule();
         runAsync(() -> {
             try {
@@ -250,6 +206,13 @@ public final class RiveAuthVelocityPlugin {
             }
         });
         return result;
+    }
+
+    private UUID onlineId(String username) {
+        if (username == null || username.isBlank()) {
+            return null;
+        }
+        return proxy.getPlayer(username).map(Player::getUniqueId).orElse(null);
     }
 
     private CompletableFuture<String> startLookup(String username) {
@@ -278,24 +241,6 @@ public final class RiveAuthVelocityPlugin {
                 .delay(DisplayNameWait.LOOKUP_TIMEOUT)
                 .schedule();
         return lookup.future();
-    }
-
-    private String cachedDisplayNameOrNull(String key, String username) {
-        String subject = subjectDisplayNames.get(key);
-        if (subject != null && !subject.isBlank()) {
-            return subject;
-        }
-        UUID id = displayNameIndex.get(key);
-        if (id == null) {
-            id = proxy.getPlayer(username).map(Player::getUniqueId).orElse(null);
-        }
-        if (id != null) {
-            String cached = displayNames.get(id);
-            if (cached != null && !cached.isBlank()) {
-                return cached;
-            }
-        }
-        return null;
     }
 
     private List<Player> lookupConnections() {

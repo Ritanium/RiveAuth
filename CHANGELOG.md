@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.2 - 2027-01-02
+
+- Replace `{hash}` on `/ra info <player>` with the stored password hash. `{password_hash}` still works.
+- Show `None` as the password hash for premium accounts and any account without a password.
+- Store and show last login as the time the player logs off the server. While that player is connected, last login stays `Online`. Existing account rows are left in place until the next logoff.
+- Format admin times with capital `AM`/`PM`.
+- Keep a player's rank prefix after logoff so the first `/ra info`, `/ra session info`, `/ra premium info`, and every other admin command that prints that player already includes the prefix.
+- Keep color-only `messages.yml` edits on save and reload. Missing keys are still added. Other custom wording is left in place.
+- Refuse `/ra deleteaccount` for a premium account immediately, before the confirmation prompt. Confirmation is shown only when the selected account is cracked.
+- Update shipped `messages.yml` from the user's live file. Existing files still receive missing keys without overwriting custom edits.
+
 ## 1.1.1 - 2027-01-02
 
 - Fix MySQL startup migrations. MySQL does not support `CREATE INDEX IF NOT EXISTS`, so RiveAuth now checks `information_schema` and creates a missing index with plain `CREATE INDEX` or `CREATE UNIQUE INDEX`.

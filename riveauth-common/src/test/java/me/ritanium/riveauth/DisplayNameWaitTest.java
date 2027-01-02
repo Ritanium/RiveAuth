@@ -51,6 +51,24 @@ class DisplayNameWaitTest {
     }
 
     @Test
+    void firstOfflineLookupKeepsThePrefixWhenTheLookupFinishes() throws Exception {
+        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+        try {
+            CompletableFuture<String> lookup = new CompletableFuture<>();
+            scheduler.schedule(() -> lookup.complete("<gold>[VIP]Steve"), 30, TimeUnit.MILLISECONDS);
+            String value = DisplayNameWait.bound(
+                    lookup,
+                    DisplayNames.fallback("Steve"),
+                    Duration.ofSeconds(2),
+                    scheduler
+            ).get(500, TimeUnit.MILLISECONDS);
+            assertEquals("<gold>[VIP]Steve", value);
+        } finally {
+            scheduler.shutdownNow();
+        }
+    }
+
+    @Test
     void quickLookupKeepsThePrefix() throws Exception {
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
         try {
