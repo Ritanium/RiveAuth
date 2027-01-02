@@ -36,6 +36,7 @@ public final class CommandVisibilityListener {
         boolean authenticated = pending != null && pending.authenticated();
         boolean registered = pending != null && JoinPresentation.registeredForPrompt(pending.outcome());
         boolean admin = Permissions.canUseAdmin(player);
+        boolean mustChangePassword = pending != null && pending.authenticated() && pending.mustChangePassword();
         boolean authServer = player.getCurrentServer()
                 .map(connection -> connection.getServerInfo().getName()
                         .equalsIgnoreCase(plugin.runtime().configs().config().authServer()))
@@ -43,7 +44,14 @@ public final class CommandVisibilityListener {
         RootCommandNode<?> root = event.getRootNode();
         List<String> remove = new ArrayList<>();
         for (CommandNode<?> child : root.getChildren()) {
-            if (!AuthPhaseCommands.visibleToPlayer(child.getName(), authenticated, registered, admin, authServer)) {
+            if (!AuthPhaseCommands.visibleToPlayer(
+                    child.getName(),
+                    authenticated,
+                    registered,
+                    admin,
+                    authServer,
+                    mustChangePassword,
+                    plugin.runtime().configs().config().allowedCommands())) {
                 remove.add(child.getName());
             }
         }

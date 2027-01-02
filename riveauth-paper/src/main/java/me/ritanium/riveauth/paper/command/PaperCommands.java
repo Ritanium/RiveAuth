@@ -117,13 +117,31 @@ public final class PaperCommands implements CommandExecutor, TabCompleter, Liste
         boolean registered = plugin.registered(player);
         boolean admin = PaperPermissions.canUseAdmin(player);
         boolean authServer = plugin.authServer();
+        boolean mustChangePassword = plugin.mustChangePassword(player);
         event.getCommands().removeIf(command ->
-                !AuthPhaseCommands.visibleToPlayer(command, authenticated, registered, admin, authServer)
-                        && !(authenticated && admin && AdminAccess.isAdminCommand(command)));
+                !AuthPhaseCommands.visibleToPlayer(
+                        command,
+                        authenticated,
+                        registered,
+                        admin,
+                        authServer,
+                        mustChangePassword,
+                        plugin.configs().config().allowedCommands())
+                        && !(authenticated && !mustChangePassword && admin && AdminAccess.isAdminCommand(command)));
         event.getCommands().removeIf(AuthPhaseCommands::namespacedRiveAuth);
         if (authServer && !authenticated) {
             event.getCommands().removeIf(command ->
                     !AuthPhaseCommands.tabCompleteDuringAuth(registered).contains(AuthPhaseCommands.rawLabel(command)));
+        } else if (authenticated && mustChangePassword) {
+            event.getCommands().removeIf(command ->
+                    !AuthPhaseCommands.visibleToPlayer(
+                            command,
+                            true,
+                            registered,
+                            admin,
+                            authServer,
+                            true,
+                            plugin.configs().config().allowedCommands()));
         } else if (!admin) {
             event.getCommands().removeIf(AdminAccess::isAdminCommand);
         }

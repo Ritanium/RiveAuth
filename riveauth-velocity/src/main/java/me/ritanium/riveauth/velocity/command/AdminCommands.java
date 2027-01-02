@@ -10,6 +10,7 @@ import me.ritanium.riveauth.command.AccountsListing;
 import me.ritanium.riveauth.command.AdminListing;
 import me.ritanium.riveauth.command.AdminCompletions;
 import me.ritanium.riveauth.command.AdminConfirmations;
+import me.ritanium.riveauth.command.AdminPending;
 import me.ritanium.riveauth.command.AdminStates;
 import me.ritanium.riveauth.command.AdminUsage;
 import me.ritanium.riveauth.util.AdminTimes;
@@ -265,11 +266,17 @@ public final class AdminCommands implements SimpleCommand {
             return;
         }
         char[] chars = PasswordHasher.chars(args[2]);
-        String hash = new PasswordHasher(
+        PasswordHasher hasher = new PasswordHasher(
                 plugin.runtime().configs().config().argonMemoryKb(),
                 plugin.runtime().configs().config().argonIterations(),
                 plugin.runtime().configs().config().argonParallelism()
-        ).hash(chars);
+        );
+        if (hasher.verify(chars, account.get().passwordHash())) {
+            PasswordHasher.wipe(chars);
+            send(source, "admin.setpassword-same", Map.of("username", account.get().username()));
+            return;
+        }
+        String hash = hasher.hash(chars);
         PasswordHasher.wipe(chars);
         plugin.runtime().repository().setPassword(account.get().id(), hash, true);
         plugin.runtime().repository().audit(actor(source), "SET_PASSWORD", account.get().usernameNormalized(), "sessions-invalidated");
@@ -662,6 +669,12 @@ public final class AdminCommands implements SimpleCommand {
             usage(source, "clearattempts <player>");
             return;
         }
+        Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(args[1]);
+        boolean reserved = plugin.runtime().repository().isReserved(args[1]);
+        if (!AdminStates.knownForAttempts(account.orElse(null), reserved)) {
+            send(source, "admin.clearattempts-missing", Map.of("username", args[1]));
+            return;
+        }
         plugin.runtime().repository().clearAttempts(args[1]);
         send(source, "admin.attempts-cleared", Map.of("username", args[1]));
     }
@@ -967,7 +980,7 @@ public final class AdminCommands implements SimpleCommand {
             return;
         }
         PendingAction action = pending.remove(actor(source));
-        if (action == null || action.expires().isBefore(Instant.now())) {
+        if (!AdminPending.active(action != null, action == null ? null : action.expires(), Instant.now())) {
             send(source, "error.nothing-to-confirm");
             return;
         }
@@ -1114,7 +1127,11 @@ public final class AdminCommands implements SimpleCommand {
     }
 
     private void cancel(CommandSource source) {
-        pending.remove(actor(source));
+        PendingAction action = pending.remove(actor(source));
+        if (!AdminPending.active(action != null, action == null ? null : action.expires(), Instant.now())) {
+            send(source, "error.nothing-to-cancel");
+            return;
+        }
         send(source, "error.cancelled");
     }
 

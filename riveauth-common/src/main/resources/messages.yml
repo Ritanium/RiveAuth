@@ -147,6 +147,7 @@ error:
     or /ra cancel to abort.'
   cancelled: '{prefix} <green>Pending action cancelled.'
   nothing-to-confirm: '{prefix} <red>There is no pending action to confirm.'
+  nothing-to-cancel: '{prefix} <red>There is no pending action to cancel.'
   not-authenticated: '{prefix} <red>You must log in before using that command.'
   command-blocked: '{prefix} <red>You cannot use that command until you log in.'
   unknown-server: '{prefix} <red>Unknown Velocity server: {server}'
@@ -158,7 +159,7 @@ help:
   - ' <b><st><gold>----------</gold></st></b> <white><b>RiveAuth</b></white> <red><b>Admin</b></red>
     <b><st><gold>----------</gold></st></b>'
   - <gray>/ra <white>info <yellow><player> <dark_gray>- <gold>Account information
-  - <gray>/ra <white>accounts <yellow><page> <dark_gray>- <gold>List accounts
+  - <gray>/ra <white>accounts <yellow>[page] <dark_gray>- <gold>List accounts
   - <gray>/ra <white>search <yellow><username> <dark_gray>- <gold>Search accounts
   - <gray>/ra <white>register <yellow><player> <dark_gray>- <gold>Create a pending
     cracked account
@@ -167,7 +168,7 @@ help:
   - <gray>/ra <white>setpassword <yellow><player> <yellow><password> <dark_gray>-
     <gold>Set a password if enabled
   - <gray>/ra <white>forcechangepassword <yellow><player> <dark_gray>- <gold>Require
-    a password change
+    a player for a password change
   - <gray>/ra <white>forcelogout <yellow><player> <dark_gray>- <gold>End the current
     session
   - <gray>/ra <white>lock <yellow><player> <dark_gray>- <gold>Lock an account
@@ -281,19 +282,20 @@ admin:
   register-offline: '{prefix} <red>Created a pending account for <gold>{displayname}<red>.
     They must join and run /register.'
   session-info: '{prefix} {displayname}<green>''s session will expire on <gold>{time}<green>.'
-  session-none: '{prefix} <#FFFFFF>{displayname} <green>has no stored session.'
+  session-none: '{prefix} <green>{displayname} <green>has no stored session.'
   session-empty: '{prefix} <red>There are no active sessions.'
   session-header:
   - ''
   - <gold>            <b>Active Sessions</b></gold>
   - ''
-  session-line: ' <dark_gray>◆ <dark_gray>#{id} <green>{displayname}  <yellow>{ip} <green>{time}'
+  - ' <dark_gray>◆ <dark_gray>#ID</dark_gray>  <green>NAME</green>        <yellow>IP</yellow>          <green>EXPIRE</green>'
+  session-line: ' <dark_gray>◆ <dark_gray>#{id} <green>{displayname} <yellow>{ip} <green>{time}'
   session-footer:
   - ''
   session-cleanup: '{prefix} <green>You have successfully removed <gold>{attempts}<green> expired sessions.'
   premium-info:
   - ''
-  - <gold>            <b>Premium Status for </b>{displayname}</b></gold>
+  - <gold>            <b>Premium Status for </b>{displayname}
   - ''
   - ' <dark_gray>◆ <gray>Reserved: <green>{reserved}'
   - ' <dark_gray>◆ <gray>Account: <green>{account_type}'
@@ -301,7 +303,7 @@ admin:
   - ''
   premium-verify-online: '{prefix} <green><gold>{displayname}<green> is online with
     verified premium UUID <gold>{uuid}<green>.'
-  premium-verify-mismatch: '{prefix} <red><#FFFFFF>{displayname}<red> is online, but
+  premium-verify-mismatch: '{prefix} <green>{displayname}<red> is online, but
     the verified UUID does not match the stored premium account.'
   premium-verify-offline-mode: '{prefix} <red><gold>{displayname}<red> is connected
     without Minecraft session authentication. Ask them to reconnect through the premium
@@ -345,7 +347,7 @@ admin:
     and reserved {displayname} for the verified premium owner.'
   conflict-blocked: '{prefix} <green>Rename or release the cracked account before
     reserving <gold>{displayname}<green>.'
-  attempts: '{prefix} <green>Failed login attempts for <gold>{displayname}<red>: <gold>{attempts}
+  attempts: '{prefix} <green>Failed login attempts for <gold>{displayname}<green>: <gold>{attempts}
     attempt(s)'
   ip-info:
   - ''
@@ -355,9 +357,6 @@ admin:
   - ' <dark_gray>◆ <gray>Blocked: <green>{blocked}'
   - ' <dark_gray>◆ <gray>Associated Accounts:'
   ip-account: <dark_gray>   ◇ <green>{displayname}
-  audit-line:
-  - ' <dark_gray>◆ <green>{reason}'
-  audit-empty: '{prefix} <red>No audit records for {displayname}.'
   stats:
   - ''
   - <gold>            <b>Authentication Statistics</b></gold>
@@ -369,7 +368,7 @@ admin:
   - ' <dark_gray>◆ <gray>Open conflicts: <green>{conflicts}'
   - ''
   database-ok: '{prefix} <green>Database connectivity is healthy.'
-  database-down: '{prefix} <#F87171>Database connectivity failed.'
+  database-down: '{prefix} <red>Database connectivity failed.'
   database-cleanup: '{prefix} <green>Removed <gold>{attempts}<green> obsolete records.'
   backup-sqlite: '{prefix} <green>Backup written to <gold>{reason}'
   backup-networked: '{prefix} <red>Use MySQL or MariaDB backup tooling for networked
@@ -377,16 +376,18 @@ admin:
   server-set: '{prefix} <green>Set <gold>{reason}<green> to <gold>{server}<green>.'
   spawn-forwarded: '{prefix} <green>Forwarded the spawn command to the current backend.'
   spawn-set: '{prefix} <green>Updated spawn <gold>{reason}<green>.'
-  spawn-missing: '{prefix} <#F87171>Auth spawn is missing or its world is unavailable.'
-  spawn-present: '{prefix} <#34D399>Auth spawn is set.'
+  spawn-missing: '{prefix} <red>Auth spawn is missing or its world is unavailable.'
+  spawn-present: '{prefix} <green>Auth spawn is set.'
   paper-unknown: '{prefix} <red>Unknown Paper subcommand. Use <gold>/riveauth help'
   search-empty: '{prefix} <red>No accounts matched that search.'
   conflict-header: '{prefix} <green>Unresolved ownership conflicts'
   ip-empty: '{prefix} <red>No accounts are associated with that IP.'
+  audit-empty: '{prefix} <red>No audit records for {displayname}.'
   audit-header:
   - ''
   - <gold>            <b></b>{displayname}<gold><b>'s Audit History
   - ''
+  audit-line: ' <dark_gray>◆ <green>{reason}'
   audit-footer:
   - ''
   unregister-success: '{prefix} <green>Cleared the password for <gold>{displayname}<green>.
@@ -407,11 +408,12 @@ admin:
   delete-kick:
   - <gold><b>RiveMC</b></gold>
   - ''
-  - <red>Your account was reset by an administrator.
-  - <gray>Reconnect and register again with /register <password> <confirm>
+  - <green>Your account was reset by an administrator.
+  - <green>Reconnect and register again with /register <password> <confirm>
   setpassword-success: '{prefix} <green>Updated the password for <gold>{displayname}<green>.'
   setpassword-missing: '{prefix} <red>No matching cracked account was found.'
   setpassword-invalid: '{prefix} <red>That password does not meet the server requirements.'
+  setpassword-same: '{prefix} <red>That password is already the current password for <gold>{displayname}<red>.'
   forcechange-success: '{prefix} <green><gold>{displayname}<green> must change their
     password after they log in.'
   forcechange-missing: '{prefix} <red>No matching cracked account was found.'
@@ -434,8 +436,9 @@ admin:
   unreserve-success: '{prefix} <green>Removed the premium reservation for <gold>{displayname}<green>.'
   unreserve-missing: '{prefix} <red>That username is not reserved.'
   attempts-cleared: '{prefix} <green>Cleared login attempts for <gold>{displayname}<green>.'
-  ip-blocked: '{prefix} <green>Blocked <gold>{ip}<green>.'
-  ip-unblocked: '{prefix} <green>Unblocked <gold>{ip}<green>.'
+  clearattempts-missing: '{prefix} <red>No matching account was found.'
+  ip-blocked: '{prefix} <green>You have successfully blocked <gold>{ip}<green> ip address.'
+  ip-unblocked: '{prefix} <green>You have successfully unblocked <gold>{ip}<green> ip address.'
   lock-already: '{prefix} <red><gold>{displayname}<red> is already locked.'
   unlock-not-locked: '{prefix} <red><gold>{displayname}<red> is not locked.'
   block-success: '{prefix} <green>You have successfully blocked <gold>{displayname}<green>.'
@@ -459,4 +462,4 @@ titles:
   success-subtitle: <#6366F1>Welcome, {player}
   premium-title: <gradient:#6366F1:#22D3EE><bold>Premium account</bold></gradient>
   premium-subtitle: <#22D3EE>Sending you to the lobby
-messages-revision: 10
+messages-revision: 11

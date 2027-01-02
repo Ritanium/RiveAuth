@@ -28,7 +28,7 @@ Account, session, premium, conflict, audit and database commands run on Velocity
 
 Operators, console, and players with any `riveauth.admin` permission can see and use the command. Other players do not see `/riveauth`, `/ra` or `/rauth` in tab completion. Tab completion lists every permitted subcommand and nested argument. When an argument needs a player name, online player names are suggested. If they type the command or a subcommand they cannot use, the server replies as it would for an unknown command. RiveAuth does not send a permission-denied message in that case.
 
-Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` aborts the pending action.
+Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` aborts the pending action. If nothing is pending, `/ra confirm` and `/ra cancel` say there is no pending action.
 
 ### Accounts
 
@@ -37,8 +37,8 @@ Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` abort
 - `/ra search <username>` prints the header, every match, and the footer as one message.
 - `/ra register <player>` creates a pending cracked account. The player must finish `/register`. After `/ra unregister`, the same name can be registered again.
 - `/ra unregister <player>` keeps the cracked account and stored UUID, clears the password, and requires `/register` again. It does not allocate a new UUID. A second unregister says the player is not registered.
-- `/ra setpassword <player> <password>` only if `security.allow-admin-setpassword` is true
-- `/ra forcechangepassword <player>` requires `/login` first, then `/changepassword`, before the player is sent to the default server
+- `/ra setpassword <player> <password>` only if `security.allow-admin-setpassword` is true. Setting the player's current password is refused and the stored hash is left unchanged.
+- `/ra forcechangepassword <player>` requires `/login` first, then `/changepassword`, before the player is sent to the default server. After that login, tab completion hides `/login` and `/l` and shows `/changepassword` and `/changepass`.
 - `/ra forcelogout <player>`
 - `/ra lock <player>` / `/ra unlock <player>`
 - `/ra block <player>` / `/ra unblock <player>` use the same lock state with blocked wording. A second lock or block, or unlocking a player who is not locked or blocked, reports the current state.
@@ -61,7 +61,7 @@ Deleting an account does not remove a premium reservation.
 
 ### Maintenance
 
-- `/ra attempts <player>` / `/ra clearattempts <player>`
+- `/ra attempts <player>` / `/ra clearattempts <player>`. Clear attempts succeeds only for a registered account or a premium reserved name.
 - `/ra ipinfo <ip>` / `/ra ipblock <ip>` / `/ra ipunblock <ip>`. Blocking an IP that is already blocked, or unblocking an IP that is not blocked, reports that state.
 - `/ra audit <player>`
 - `/ra stats`

@@ -21,7 +21,8 @@ public final class ConfigService {
             "/messages-v6.yml",
             "/messages-v7.yml",
             "/messages-v8.yml",
-            "/messages-v9.yml"
+            "/messages-v9.yml",
+            "/messages-v10.yml"
     };
     private static final String BROKEN_SERVER_SET =
             "{prefix} <greenSet <gold>{reason}<green> to <gold>{server}<green>.";
@@ -132,6 +133,11 @@ public final class ConfigService {
         if (admin.containsKey("search-header") || admin.containsKey("search-footer")
                 || admin.containsKey("premium-list-footer") || admin.containsKey("session-footer")) {
             revision = Math.max(revision, 10);
+        }
+        Map<String, Object> error = YamlFiles.asMap(current.get("error"));
+        if (error.containsKey("nothing-to-cancel") || admin.containsKey("setpassword-same")
+                || admin.containsKey("clearattempts-missing")) {
+            revision = Math.max(revision, 11);
         }
         return revision;
     }

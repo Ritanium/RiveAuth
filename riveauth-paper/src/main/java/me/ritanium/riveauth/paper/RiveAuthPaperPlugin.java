@@ -127,7 +127,13 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             PaperAuthState state = states.computeIfAbsent(player.getUniqueId(), PaperAuthState::new);
             boolean wasAuthenticated = state.authenticated();
             boolean wasConfirmed = state.confirmed();
-            state.apply(payload.authenticated(), payload.registered(), payload.accountType(), payload.holdRestrictions());
+            state.apply(
+                    payload.authenticated(),
+                    payload.registered(),
+                    payload.accountType(),
+                    payload.holdRestrictions(),
+                    payload.mustChangePassword()
+            );
             Bukkit.getScheduler().runTask(this, () -> {
                 rememberBackendName(payload.serverName());
                 applyState(player, state, wasAuthenticated, wasConfirmed);
@@ -212,6 +218,11 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     public boolean registered(Player player) {
         PaperAuthState state = states.get(player.getUniqueId());
         return state != null && state.registered();
+    }
+
+    public boolean mustChangePassword(Player player) {
+        PaperAuthState state = states.get(player.getUniqueId());
+        return state != null && state.mustChangePassword();
     }
 
     public boolean authServer() {

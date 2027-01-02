@@ -87,6 +87,44 @@ class AuthPhaseCommandsTest {
     }
 
     @Test
+    void forcedPasswordChangeHidesLoginAndShowsChangeCommands() {
+        assertTrue(AuthPhaseCommands.visibleToPlayer(
+                "changepassword", true, true, false, true, true, List.of("login", "l", "register", "reg")));
+        assertTrue(AuthPhaseCommands.visibleToPlayer(
+                "changepass", true, true, false, true, true, List.of("login", "l")));
+        assertTrue(AuthPhaseCommands.visibleToPlayer(
+                "logout", true, true, false, true, true, List.of()));
+        assertTrue(AuthPhaseCommands.visibleToPlayer(
+                "session", true, true, false, true, true, List.of()));
+        assertFalse(AuthPhaseCommands.visibleToPlayer(
+                "login", true, true, false, true, true, List.of("login", "l")));
+        assertFalse(AuthPhaseCommands.visibleToPlayer(
+                "l", true, true, false, true, true, List.of("login", "l")));
+        assertFalse(AuthPhaseCommands.visibleToPlayer(
+                "register", true, true, false, true, true, List.of("register", "reg")));
+        assertFalse(AuthPhaseCommands.visibleToPlayer(
+                "help", true, true, false, true, true, List.of()));
+        assertFalse(AuthPhaseCommands.visibleToPlayer(
+                "ra", true, true, false, true, true, List.of()));
+        assertTrue(AuthPhaseCommands.visibleToPlayer(
+                "ra", true, true, true, true, true, List.of()));
+        assertTrue(AuthPhaseCommands.visibleToPlayer(
+                "login", true, true, false, true, false, List.of()));
+        assertEquals(
+                List.of("changepassword", "changepass", "logout", "session"),
+                AuthPhaseCommands.filterVisible(
+                        List.of("login", "l", "register", "changepassword", "changepass", "logout", "session", "help"),
+                        true, true, false, true, true, List.of("login", "l", "register", "reg"))
+        );
+        assertEquals(
+                List.of("login", "l", "help"),
+                AuthPhaseCommands.filterVisible(
+                        List.of("login", "l", "help"),
+                        true, true, false, true, false, List.of())
+        );
+    }
+
+    @Test
     void lobbyKeepsNonRiveAuthTabCompletion() {
         assertTrue(AuthPhaseCommands.visibleToPlayer("spawn", false, true, false, false));
         assertTrue(AuthPhaseCommands.visibleToPlayer("help", false, false, false, false));

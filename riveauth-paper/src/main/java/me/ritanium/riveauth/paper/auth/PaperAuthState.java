@@ -11,6 +11,7 @@ public final class PaperAuthState {
     private volatile boolean confirmed;
     private volatile AccountType accountType;
     private volatile boolean holdRestrictions;
+    private volatile boolean mustChangePassword;
     private volatile boolean prompted;
     private volatile long lastUpdate = System.currentTimeMillis();
 
@@ -50,6 +51,10 @@ public final class PaperAuthState {
         return holdRestrictions;
     }
 
+    public boolean mustChangePassword() {
+        return authenticated() && mustChangePassword;
+    }
+
     public boolean prompted() {
         return prompted;
     }
@@ -63,10 +68,21 @@ public final class PaperAuthState {
     }
 
     public void apply(boolean authenticated, boolean registered, AccountType accountType, boolean holdRestrictions) {
+        apply(authenticated, registered, accountType, holdRestrictions, false);
+    }
+
+    public void apply(
+            boolean authenticated,
+            boolean registered,
+            AccountType accountType,
+            boolean holdRestrictions,
+            boolean mustChangePassword
+    ) {
         this.authenticated = authenticated;
         this.registered = registered;
         this.accountType = accountType;
         this.holdRestrictions = holdRestrictions;
+        this.mustChangePassword = mustChangePassword;
         this.confirmed = true;
         this.lastUpdate = System.currentTimeMillis();
         if (authenticated) {

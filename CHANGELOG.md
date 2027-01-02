@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.2 - 2027-01-02
+
+- `/ra cancel` says there is no pending action to cancel when nothing is waiting. It no longer reports that a pending action was cancelled. `/ra confirm` still says there is no pending action to confirm.
+- `/ra clearattempts <player>` succeeds only for a registered account or a premium reserved name. Any other name gets the same no-matching message the other admin commands use, and attempts are left unchanged.
+- After `/ra forcechangepassword`, once that player has logged in, Velocity and Paper tab completion hide `/login` and `/l` and show `/changepassword` and `/changepass`, plus the other commands already allowed until the password is changed. Other players are unchanged. Normal commands return after the password change.
+- `/ra setpassword <player> <password>` fails with a custom message when the new password is already that player's current password. The stored hash is left unchanged. Other setpassword failures keep their current messages.
+- Update shipped `messages.yml` from the live Velocity file, keeping the user's wording, then add the new 1.2.2 keys in the same theme. Previous 1.2.1 defaults are saved as `messages-v10.yml`.
+- `config.yml` and `common-passwords.txt` are unchanged.
+
 ## 1.2.1 - 2027-01-02
 
 - Spawn players at the auth location every time they join the auth server, before the client sees the world. This covers register, login, and the return after `/logout`. Before this release they appeared at their last location and were teleported away afterwards.

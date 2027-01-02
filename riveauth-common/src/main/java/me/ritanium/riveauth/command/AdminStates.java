@@ -36,4 +36,11 @@ public final class AdminStates {
     public static boolean alreadyMustChange(AccountRecord account) {
         return account != null && account.mustChangePassword();
     }
+
+    /**
+     * Login-attempt commands apply to a registered account or a premium reserved name.
+     */
+    public static boolean knownForAttempts(AccountRecord account, boolean reserved) {
+        return reserved || registered(account);
+    }
 }
