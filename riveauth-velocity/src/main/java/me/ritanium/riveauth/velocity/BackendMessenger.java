@@ -3,6 +3,7 @@ package me.ritanium.riveauth.velocity;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import me.ritanium.riveauth.api.AccountType;
+import me.ritanium.riveauth.auth.JoinPresentation;
 import me.ritanium.riveauth.network.AuthStatePayload;
 import me.ritanium.riveauth.network.DisplayNamePayload;
 import me.ritanium.riveauth.network.MessageTypes;
@@ -22,8 +23,7 @@ public final class BackendMessenger {
     public void sendAuthState(Player player) {
         PendingAuth pending = plugin.pending(player.getUniqueId());
         boolean authenticated = pending != null && pending.authenticated();
-        boolean registered = pending != null && pending.outcome() != null && pending.outcome().account() != null
-                && pending.outcome().account().registered();
+        boolean registered = pending != null && JoinPresentation.registeredForPrompt(pending.outcome());
         AccountType type = pending == null ? null : pending.outcome().accountType();
         long expires = 0L;
         if (pending != null && pending.outcome().sessionExpiresAt() != null) {

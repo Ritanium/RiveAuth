@@ -57,4 +57,10 @@ public final class LoginChallenge {
     public static boolean shouldSendReminders(boolean authenticated, boolean onAuthServer) {
         return !authenticated && onAuthServer;
     }
+
+    public static boolean joiningAuthServer(String connectedServer, String authServer) {
+        return connectedServer != null && authServer != null
+                && !connectedServer.isBlank()
+                && connectedServer.equalsIgnoreCase(authServer);
+    }
 }

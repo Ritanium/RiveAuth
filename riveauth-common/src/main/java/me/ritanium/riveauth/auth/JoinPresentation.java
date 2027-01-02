@@ -20,6 +20,30 @@ public final class JoinPresentation {
         return !authenticated;
     }
 
+    /**
+     * Unauthenticated join chat must wait until the player is on the auth
+     * backend. Post-login is too early, and Velocity leaves
+     * {@code Player.getCurrentServer()} empty during {@code ServerConnectedEvent}.
+     */
+    public static boolean announceUnauthenticatedOnAuthJoin(boolean authenticated, boolean joiningAuthServer) {
+        return !authenticated && joiningAuthServer;
+    }
+
+    public static boolean registeredForPrompt(AuthOutcome outcome) {
+        if (outcome == null || outcome.status() == AuthOutcome.Status.NEED_REGISTER) {
+            return false;
+        }
+        return outcome.account() != null && outcome.account().registered();
+    }
+
+    public static String joinRequiredKey(AuthOutcome outcome) {
+        if (outcome != null && outcome.messageKey() != null && !outcome.messageKey().isBlank()
+                && !outcome.authenticated()) {
+            return outcome.messageKey();
+        }
+        return AuthChallenge.requiredKey(registeredForPrompt(outcome));
+    }
+
     public static String messageKey(AuthOutcome outcome) {
         if (outcome == null || outcome.messageKey() == null || outcome.messageKey().isBlank()) {
             return "login.success";

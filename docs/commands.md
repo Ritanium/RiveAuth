@@ -12,7 +12,7 @@ These commands are registered on Velocity.
 | `/logout` | | End the current session |
 | `/session` | | Show remaining session time |
 
-Until a player authenticates, Velocity and the Paper auth server allow only `/register`, `/reg`, `/login`, and `/l`. Every other command, including `/logout`, is blocked. Tab completion during that phase shows only the commands that player needs: `/login` and `/l` when the account is registered, or `/register` and `/reg` when it is not. After `/logout`, login reminders stay off until that player joins the auth server again.
+Until a player authenticates, Velocity and the Paper auth server allow only `/register`, `/reg`, `/login`, and `/l`. Every other command, including `/logout`, is blocked. Tab completion during that phase shows only the commands that player needs: `/login` and `/l` when the account is registered, or `/register` and `/reg` when it is not. A player who must register receives `register.required` on the auth-server join, and register reminders continue until they register. After `/logout`, login reminders stay off until that player joins the auth server again.
 
 Lobby and other non-auth Paper servers keep tab completion for non-RiveAuth commands. Players use the un-namespaced commands such as `/login` and `/changepassword`. `/riveauth:` command names are hidden from player tab completion.
 

@@ -25,8 +25,7 @@ public final class CommandVisibilityListener {
         Player player = event.getPlayer();
         PendingAuth pending = plugin.pending(player.getUniqueId());
         boolean authenticated = pending != null && pending.authenticated();
-        boolean registered = pending != null && pending.outcome() != null && pending.outcome().account() != null
-                && pending.outcome().account().registered();
+        boolean registered = pending != null && me.ritanium.riveauth.auth.JoinPresentation.registeredForPrompt(pending.outcome());
         boolean admin = Permissions.canUseAdmin(player);
         boolean authServer = player.getCurrentServer()
                 .map(connection -> connection.getServerInfo().getName()
