@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.1 - 2027-01-02
+
+- Spawn players at the auth location every time they join the auth server, before the client sees the world. This covers register, login, and the return after `/logout`. Before this release they appeared at their last location and were teleported away afterwards.
+- Spawn premium players and players with an active session at the auth location too, for the few seconds they are held on the auth server. Before this release they waited at their last location.
+- Send a player who died on the auth server to the auth location when they respawn there unauthenticated.
+- Stop a restricted player from being put back on a saved seat, such as an armor stand, which pulled them to their last location. Boats, minecarts and horses were already covered.
+- Keep the teleport after join only as a safety net. It runs when the player is not already at the auth location, so there is no second teleport.
+- Resolve spawn locations once when the config or a world loads, not on every teleport.
+- Remember the backend name that Velocity reports in `backend-name.txt`, so an auth server without `network.this-auth-server` places the first player correctly after a restart. The very first player after this update can still be teleported just after joining, unless `network.this-auth-server: true` is set on the auth server.
+- Other Paper servers still never move players. `config.yml`, `messages.yml`, commands and permissions are unchanged.
+
 ## 1.2.0 - 2027-01-02
 
 - Reorganize internal Paper, Velocity, authentication, and database classes into responsibility-based packages. Public API paths and plugin entry points stay the same.

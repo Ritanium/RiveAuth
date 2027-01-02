@@ -10,6 +10,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
@@ -207,6 +208,17 @@ public final class RestrictionListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onVehicle(VehicleEnterEvent event) {
         if (event.getEntered() instanceof Player player && plugin.restricted(player)) {
+            event.setCancelled(true);
+        }
+    }
+
+    /**
+     * Seats such as armor stands are not Bukkit vehicles. Paper remounts a saved
+     * seat right after join, which would pull the player back to where it stood.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onMount(EntityMountEvent event) {
+        if (event.getEntity() instanceof Player player && plugin.restricted(player)) {
             event.setCancelled(true);
         }
     }

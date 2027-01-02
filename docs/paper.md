@@ -61,7 +61,13 @@ On the auth server:
 /riveauth checksetup
 ```
 
-If a world is missing, RiveAuth logs a warning and leaves the player where they are. It does not invent a fallback world.
+`/riveauth setspawn` sets the auth location. Players who join the auth server spawn there directly, including premium players and players with an active session while they are held. Their last location is never shown. An authenticated player who visits the auth server without a hold keeps their own location.
+
+With `spawn.separate-login-register: true`, players who have joined this server before spawn at the login location and new players at the register location. If Velocity then reports the opposite, the player is moved once to the other one.
+
+Only the auth server does this. Set `network.this-auth-server: true` there so Paper knows its role from the start. Without that key, Paper uses the backend name Velocity last reported, which it keeps in `backend-name.txt`. Until the first player has joined, that name is unknown and the player is teleported just after joining instead.
+
+If the location is not set or its world is missing, RiveAuth logs a warning and leaves the player where they are. It does not invent a fallback world.
 
 ## Restrictions
 

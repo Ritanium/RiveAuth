@@ -28,8 +28,8 @@ public final class ConfigService {
 
     private final Path dataDirectory;
     private final RiveLogger logger;
-    private RiveConfig config;
-    private Messages messages;
+    private volatile RiveConfig config;
+    private volatile Messages messages;
 
     public ConfigService(Path dataDirectory, RiveLogger logger) {
         this.dataDirectory = dataDirectory;

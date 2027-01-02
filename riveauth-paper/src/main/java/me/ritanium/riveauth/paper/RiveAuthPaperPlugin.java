@@ -3,6 +3,7 @@ package me.ritanium.riveauth.paper;
 import me.ritanium.riveauth.RiveAuthVersion;
 import me.ritanium.riveauth.api.AccountType;
 import me.ritanium.riveauth.auth.challenge.AuthChallenge;
+import me.ritanium.riveauth.auth.session.AuthSpawn;
 import me.ritanium.riveauth.auth.session.JoinPresentation;
 import me.ritanium.riveauth.config.ConfigService;
 import me.ritanium.riveauth.log.JulLogger;
@@ -33,7 +34,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import me.ritanium.riveauth.network.DisplayNamePayload;
 import me.ritanium.riveauth.paper.auth.PaperAuthState;
 import me.ritanium.riveauth.paper.command.PaperCommands;
+import me.ritanium.riveauth.paper.listener.AuthSpawnListener;
 import me.ritanium.riveauth.paper.listener.RestrictionListener;
+import me.ritanium.riveauth.paper.service.BackendNameStore;
 import me.ritanium.riveauth.paper.service.DisplayNameService;
 import me.ritanium.riveauth.paper.service.SpawnManager;
 
@@ -48,6 +51,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     private JulLogger logger;
     private DisplayNameService displayNames;
     private PaperCommands commands;
+    private BackendNameStore backendNames;
     private volatile String reportedBackendName = "";
     private volatile Boolean lastLoggedAuthServer;
 
@@ -67,6 +71,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         } else {
             this.crypto = new NetworkCrypto(configs.config().sharedSecret());
         }
+        this.backendNames = new BackendNameStore(this);
         this.spawns = new SpawnManager(this);
         this.displayNames = new DisplayNameService(this);
         this.displayNames.start();
@@ -74,6 +79,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         getServer().getMessenger().registerOutgoingPluginChannel(this, MessageTypes.CHANNEL);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new RestrictionListener(this), this);
+        getServer().getPluginManager().registerEvents(new AuthSpawnListener(this, spawns), this);
         this.commands = new PaperCommands(this);
         getServer().getPluginManager().registerEvents(commands, this);
         for (String name : new String[]{"riveauth"}) {
@@ -165,7 +171,11 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             PaperAuthState state = states.get(player.getUniqueId());
             if (state != null && !state.authenticated() && configs.config().failClosed() && authServer()) {
                 applyRestrictions(player);
-                spawns.teleportAuth(player, state.registered());
+                // A confirmed state was already placed by applyState.
+                boolean loginSpawn = usesLoginSpawn(player);
+                if (!state.confirmed() && !spawns.atAuth(player, loginSpawn)) {
+                    spawns.teleportAuth(player, loginSpawn);
+                }
                 if (JoinPresentation.paperSendsJoinPrompt()
                         && state.confirmed() && !state.premium() && !state.prompted()) {
                     showPrompt(player, state.registered());
@@ -212,7 +222,31 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         );
     }
 
+    /** Safe to call from Paper's configuration threads. */
+    public boolean placesPlayersBeforeSpawn() {
+        String name = localServerName();
+        return AuthSpawn.placeBeforeSpawn(
+                configs.config().thisAuthServer(),
+                name.isBlank() ? backendNames.remembered() : name,
+                configs.config().authServer()
+        );
+    }
+
+    /**
+     * Whether the login location applies rather than the register one. Without
+     * an unauthenticated state from Velocity, this must match the guess made
+     * before spawn so that the player is not moved between the two.
+     */
+    public boolean usesLoginSpawn(Player player) {
+        PaperAuthState state = states.get(player.getUniqueId());
+        if (state != null && state.confirmed() && !state.authenticated()) {
+            return state.registered();
+        }
+        return player.hasPlayedBefore();
+    }
+
     public void onConfigReloaded() {
+        spawns.refresh();
         logAuthServerRole();
         if (!authServer()) {
             releaseGameplayLocks();
@@ -256,8 +290,15 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         if (!player.isOnline()) {
             return;
         }
+        boolean loginSpawn = usesLoginSpawn(player);
+        AuthSpawn.Move move = AuthSpawn.onAuthState(
+                authServer(), state.authenticated(), state.holdRestrictions(),
+                !wasConfirmed, wasAuthenticated, spawns.atAuth(player, loginSpawn));
         if (!JoinPresentation.paperAuthPresentation(authServer())) {
             restore(player);
+            if (move == AuthSpawn.Move.RETURN) {
+                spawns.returnDisplaced(player);
+            }
             player.updateCommands();
             byte[] confirm = crypto.sign(MessageTypes.AUTH_CONFIRM, player.getUniqueId(), new byte[]{1});
             player.sendPluginMessage(this, MessageTypes.CHANNEL, confirm);
@@ -265,6 +306,9 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         }
         if (state.authenticated() && state.holdRestrictions() && authServer()) {
             applyRestrictions(player);
+            if (move == AuthSpawn.Move.AUTH) {
+                spawns.teleportAuth(player, loginSpawn);
+            }
             if (!wasAuthenticated) {
                 playJoinFeedback(player, state.premium());
             }
@@ -272,15 +316,19 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             restore(player);
             if (!wasAuthenticated) {
                 if (authServer()) {
-                    if (!state.premium() && !restorePreviousLocation(player)) {
-                        spawns.teleportAfter(player);
+                    boolean moved = !state.premium()
+                            && (restorePreviousLocation(player) || spawns.teleportAfter(player));
+                    if (!moved && move == AuthSpawn.Move.RETURN) {
+                        spawns.returnDisplaced(player);
                     }
                     playJoinFeedback(player, state.premium());
                 }
             }
         } else if (authServer()) {
             applyRestrictions(player);
-            spawns.teleportAuth(player, state.registered());
+            if (move == AuthSpawn.Move.AUTH) {
+                spawns.teleportAuth(player, loginSpawn);
+            }
             if (JoinPresentation.paperSendsJoinPrompt()
                     && !state.premium()
                     && AuthChallenge.shouldPrompt(state.authenticated(), wasConfirmed, wasAuthenticated)
@@ -483,6 +531,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             return;
         }
         reportedBackendName = next;
+        backendNames.remember(next);
         logAuthServerRole();
         if (!authServer()) {
             releaseGameplayLocks();
