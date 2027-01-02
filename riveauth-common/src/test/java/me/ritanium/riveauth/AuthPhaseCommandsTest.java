@@ -3,6 +3,9 @@ package me.ritanium.riveauth;
 import me.ritanium.riveauth.command.AuthPhaseCommands;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,5 +32,57 @@ class AuthPhaseCommandsTest {
         assertFalse(AuthPhaseCommands.allowedDuringAuth("/minecraft:logout"));
         assertFalse(AuthPhaseCommands.allowedDuringAuth(""));
         assertFalse(AuthPhaseCommands.allowedDuringAuth(null));
+    }
+
+    @Test
+    void loginTabCompleteShowsOnlyLoginCommands() {
+        assertEquals(List.of("login", "l"), AuthPhaseCommands.tabCompleteDuringAuth(true));
+        assertTrue(AuthPhaseCommands.visibleToPlayer("login", false, true, false));
+        assertTrue(AuthPhaseCommands.visibleToPlayer("/l", false, true, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("register", false, true, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("reg", false, true, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("logout", false, true, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("help", false, true, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("riveauth:login", false, true, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("minecraft:login", false, true, false));
+        assertEquals(
+                List.of("login", "l"),
+                AuthPhaseCommands.filterVisible(
+                        List.of("login", "l", "register", "reg", "logout", "help", "riveauth:login", "spawn"),
+                        false, true, false)
+        );
+    }
+
+    @Test
+    void registerTabCompleteShowsOnlyRegisterCommands() {
+        assertEquals(List.of("register", "reg"), AuthPhaseCommands.tabCompleteDuringAuth(false));
+        assertTrue(AuthPhaseCommands.visibleToPlayer("register", false, false, false));
+        assertTrue(AuthPhaseCommands.visibleToPlayer("reg", false, false, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("login", false, false, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("l", false, false, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("riveauth:register", false, false, false));
+        assertEquals(
+                List.of("register", "reg"),
+                AuthPhaseCommands.filterVisible(
+                        List.of("login", "l", "register", "reg", "help", "riveauth:reg"),
+                        false, false, true)
+        );
+    }
+
+    @Test
+    void namespacedRiveAuthCommandsStayHiddenFromPlayers() {
+        assertTrue(AuthPhaseCommands.namespacedRiveAuth("riveauth:login"));
+        assertTrue(AuthPhaseCommands.namespacedRiveAuth("/riveauth:changepassword"));
+        assertTrue(AuthPhaseCommands.namespacedRiveAuth("riveauth:logout"));
+        assertTrue(AuthPhaseCommands.namespacedRiveAuth("riveauth:session"));
+        assertTrue(AuthPhaseCommands.namespacedRiveAuth("riveauth:riveauth"));
+        assertFalse(AuthPhaseCommands.namespacedRiveAuth("login"));
+        assertFalse(AuthPhaseCommands.namespacedRiveAuth("changepassword"));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("riveauth:changepassword", true, true, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("riveauth:login", true, true, true));
+        assertTrue(AuthPhaseCommands.visibleToPlayer("changepassword", true, true, false));
+        assertTrue(AuthPhaseCommands.visibleToPlayer("login", true, true, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("ra", true, true, false));
+        assertTrue(AuthPhaseCommands.visibleToPlayer("ra", true, true, true));
     }
 }

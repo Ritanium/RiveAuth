@@ -2,6 +2,7 @@ package me.ritanium.riveauth.paper;
 
 import me.ritanium.riveauth.command.AdminAccess;
 import me.ritanium.riveauth.command.AdminCompletions;
+import me.ritanium.riveauth.command.AuthPhaseCommands;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -110,12 +111,19 @@ public final class PaperCommands implements CommandExecutor, TabCompleter, Liste
 
     @EventHandler
     public void onCommandSend(PlayerCommandSendEvent event) {
-        if (PaperPermissions.canUseAdmin(event.getPlayer())) {
-            return;
+        Player player = event.getPlayer();
+        boolean authenticated = plugin.authenticated(player);
+        boolean registered = plugin.registered(player);
+        boolean admin = PaperPermissions.canUseAdmin(player);
+        event.getCommands().removeIf(command ->
+                !AuthPhaseCommands.visibleToPlayer(command, authenticated, registered, admin)
+                        && !(authenticated && admin && AdminAccess.isAdminCommand(command)));
+        event.getCommands().removeIf(AuthPhaseCommands::namespacedRiveAuth);
+        if (!authenticated) {
+            event.getCommands().removeIf(command ->
+                    !AuthPhaseCommands.tabCompleteDuringAuth(registered).contains(AuthPhaseCommands.rawLabel(command)));
+        } else if (!admin) {
+            event.getCommands().removeIf(AdminAccess::isAdminCommand);
         }
-        event.getCommands().removeIf(command -> AdminAccess.isAdminCommand(command)
-                || command.toLowerCase(Locale.ROOT).endsWith(":riveauth")
-                || command.toLowerCase(Locale.ROOT).endsWith(":ra")
-                || command.toLowerCase(Locale.ROOT).endsWith(":rauth"));
     }
 }

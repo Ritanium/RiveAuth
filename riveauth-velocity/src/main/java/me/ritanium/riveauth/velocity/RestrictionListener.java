@@ -18,6 +18,10 @@ public final class RestrictionListener {
         if (!(event.getCommandSource() instanceof Player player)) {
             return;
         }
+        if (AuthPhaseCommands.namespacedRiveAuth(event.getCommand())) {
+            event.setResult(CommandExecuteEvent.CommandResult.denied());
+            return;
+        }
         String label = AuthPhaseCommands.label(event.getCommand());
         PendingAuth pending = plugin.pending(player.getUniqueId());
         if (pending != null && !pending.authenticated()) {

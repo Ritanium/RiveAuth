@@ -19,6 +19,14 @@ public final class PasswordPolicy {
         this.commonPasswords = loadCommon();
     }
 
+    public boolean isCommon(String password) {
+        return password != null && commonPasswords.contains(password.toLowerCase(Locale.ROOT));
+    }
+
+    public int commonPasswordCount() {
+        return commonPasswords.size();
+    }
+
     public Result validate(String password, String confirm) {
         if (password == null || confirm == null) {
             return Result.MISSING;

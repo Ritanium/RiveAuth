@@ -179,6 +179,30 @@ public final class RiveConfig {
         return integer("authentication.reminder-interval", 5);
     }
 
+    public boolean titlesEnabled() {
+        return bool("titles.enabled", true);
+    }
+
+    public int titleFadeIn() {
+        return integer("titles.fade-in", 10);
+    }
+
+    public int titleStay() {
+        return integer("titles.stay", 60);
+    }
+
+    public int titleFadeOut() {
+        return integer("titles.fade-out", 10);
+    }
+
+    public boolean soundsEnabled() {
+        return bool("sounds.enabled", true);
+    }
+
+    public String sound(String key) {
+        return string("sounds." + key, "");
+    }
+
     public int maximumAttempts() {
         return integer("authentication.maximum-attempts", 5);
     }

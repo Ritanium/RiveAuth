@@ -61,6 +61,10 @@ public final class RestrictionListener implements Listener {
         if (!plugin.authServer()) {
             return;
         }
+        if (AuthPhaseCommands.namespacedRiveAuth(event.getMessage())) {
+            deny(event, player);
+            return;
+        }
         String label = AuthPhaseCommands.label(event.getMessage());
         if (!plugin.authenticated(player)) {
             if (AuthPhaseCommands.allowedDuringAuth(label)) {

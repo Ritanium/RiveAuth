@@ -1,5 +1,5 @@
 name: RiveAuth
-version: 1.1.4
+version: 1.1.5
 main: me.ritanium.riveauth.paper.RiveAuthPaperPlugin
 description: Backend authentication restrictions and spawn handling for RiveAuth
 author: R1tanium
@@ -13,19 +13,6 @@ commands:
     description: RiveAuth administration
     aliases: [ra, rauth]
     usage: /riveauth <subcommand>
-  login:
-    description: Authenticate
-    aliases: [l]
-  register:
-    description: Register an account
-    aliases: [reg]
-  changepassword:
-    description: Change password
-    aliases: [changepass]
-  logout:
-    description: Log out
-  session:
-    description: Show remaining session time
 permissions:
   riveauth.admin:
     default: op

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.5 - 2027-01-02
+
+- During authentication, tab completion shows only the commands that player needs. A player who must log in sees `/login` and `/l`. A player who must register sees `/register` and `/reg`.
+- After `/logout`, send the login reminders again. When titles are enabled, those reminders also show the login title.
+- Send `premium.success` after a premium player connects to a backend, and play configured join sounds.
+- Ship the updated common-password list, including `password123`, `admin123`, `monkey123`, `dragon123`, `login123`, `minecraft`, `minecraft1`, `server123`, and `00000000`.
+- Hide every `/riveauth:` command from players. Players use the normal commands such as `/login` and `/changepassword`.
+
 ## 1.1.4 - 2027-01-02
 
 - Withdraw 1.1.3 and restore the 1.1.2 authentication behavior.

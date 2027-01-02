@@ -6,6 +6,7 @@ plugins {
 dependencies {
     implementation(project(":riveauth-common"))
     compileOnly("com.velocitypowered:velocity-api:4.4.1")
+    compileOnly("com.mojang:brigadier:1.0.18")
     compileOnly("net.kyori:adventure-api:5.2.0")
     compileOnly("net.kyori:adventure-text-minimessage:5.2.0")
     annotationProcessor("com.velocitypowered:velocity-api:4.4.1")

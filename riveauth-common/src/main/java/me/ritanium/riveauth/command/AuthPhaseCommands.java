@@ -1,15 +1,20 @@
 package me.ritanium.riveauth.command;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
 public final class AuthPhaseCommands {
     private static final Set<String> ALLOWED = Set.of("login", "l", "register", "reg");
+    private static final List<String> LOGIN_COMMANDS = List.of("login", "l");
+    private static final List<String> REGISTER_COMMANDS = List.of("register", "reg");
+    public static final String PLUGIN_NAMESPACE = "riveauth";
 
     private AuthPhaseCommands() {
     }
 
-    public static String label(String command) {
+    public static String rawLabel(String command) {
         if (command == null) {
             return "";
         }
@@ -20,7 +25,11 @@ public final class AuthPhaseCommands {
         if (trimmed.isEmpty()) {
             return "";
         }
-        String label = trimmed.split("\\s+")[0].toLowerCase(Locale.ROOT);
+        return trimmed.split("\\s+")[0].toLowerCase(Locale.ROOT);
+    }
+
+    public static String label(String command) {
+        String label = rawLabel(command);
         int colon = label.indexOf(':');
         if (colon >= 0) {
             label = label.substring(colon + 1);
@@ -30,5 +39,53 @@ public final class AuthPhaseCommands {
 
     public static boolean allowedDuringAuth(String command) {
         return ALLOWED.contains(label(command));
+    }
+
+    public static List<String> tabCompleteDuringAuth(boolean registered) {
+        return registered ? LOGIN_COMMANDS : REGISTER_COMMANDS;
+    }
+
+    public static boolean namespacedRiveAuth(String command) {
+        return rawLabel(command).startsWith(PLUGIN_NAMESPACE + ":");
+    }
+
+    /**
+     * Commands a player may see in tab completion. During authentication only
+     * the un-namespaced login or register commands are visible. After login,
+     * every {@code riveauth:} command stays hidden so players use {@code /login}.
+     */
+    public static boolean visibleToPlayer(String command, boolean authenticated, boolean registered, boolean admin) {
+        if (command == null || command.isBlank()) {
+            return false;
+        }
+        if (namespacedRiveAuth(command)) {
+            return false;
+        }
+        String raw = rawLabel(command);
+        if (!authenticated) {
+            return tabCompleteDuringAuth(registered).contains(raw);
+        }
+        if (AdminAccess.isAdminCommand(label(command)) && !admin) {
+            return false;
+        }
+        return true;
+    }
+
+    public static List<String> filterVisible(
+            Iterable<String> commands,
+            boolean authenticated,
+            boolean registered,
+            boolean admin
+    ) {
+        List<String> visible = new ArrayList<>();
+        if (commands == null) {
+            return visible;
+        }
+        for (String command : commands) {
+            if (visibleToPlayer(command, authenticated, registered, admin)) {
+                visible.add(command);
+            }
+        }
+        return visible;
     }
 }

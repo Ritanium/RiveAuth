@@ -16,6 +16,8 @@ public final class PendingAuth {
     private volatile boolean holdOnAuth;
     private volatile boolean mustChangePassword;
     private volatile boolean restrictUntilLeave;
+    private volatile boolean joinAnnounced;
+    private volatile boolean joinSoundPlayed;
 
     public PendingAuth(UUID playerId, String username, String ip, AuthOutcome outcome) {
         this.playerId = playerId;
@@ -62,11 +64,34 @@ public final class PendingAuth {
         this.outcome = outcome;
         this.authenticated = true;
         this.mustChangePassword = outcome.account() != null && outcome.account().mustChangePassword();
+        this.joinAnnounced = false;
+        this.joinSoundPlayed = false;
     }
 
     public void unauthenticate() {
         this.authenticated = false;
         this.holdOnAuth = false;
+        this.joinAnnounced = false;
+        this.joinSoundPlayed = false;
+        if (this.outcome != null && this.outcome.account() != null) {
+            this.outcome = AuthOutcome.needLogin(this.outcome.account());
+        }
+    }
+
+    public boolean joinAnnounced() {
+        return joinAnnounced;
+    }
+
+    public void markJoinAnnounced() {
+        this.joinAnnounced = true;
+    }
+
+    public boolean joinSoundPlayed() {
+        return joinSoundPlayed;
+    }
+
+    public void markJoinSoundPlayed() {
+        this.joinSoundPlayed = true;
     }
 
     public boolean mustChangePassword() {
