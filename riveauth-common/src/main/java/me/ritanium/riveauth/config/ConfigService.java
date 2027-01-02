@@ -19,7 +19,8 @@ public final class ConfigService {
             "/messages-v4.yml",
             "/messages-v5.yml",
             "/messages-v6.yml",
-            "/messages-v7.yml"
+            "/messages-v7.yml",
+            "/messages-v8.yml"
     };
     private static final String BROKEN_SERVER_SET =
             "{prefix} <greenSet <gold>{reason}<green> to <gold>{server}<green>.";
@@ -120,6 +121,12 @@ public final class ConfigService {
         Map<String, Object> admin = YamlFiles.asMap(current.get("admin"));
         if (admin.containsKey("delete-console") || admin.containsKey("unregister-success")) {
             revision = Math.max(revision, 7);
+        }
+        if (admin.containsKey("lock-success") && !admin.containsKey("lock-already")) {
+            revision = Math.max(revision, 8);
+        }
+        if (admin.containsKey("lock-already") || admin.containsKey("accounts-footer")) {
+            revision = Math.max(revision, 9);
         }
         return revision;
     }

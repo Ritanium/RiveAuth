@@ -149,6 +149,12 @@ public final class RiveAuthVelocityPlugin {
         }
     }
 
+    public void beginAuthWait(Player player) {
+        if (connections != null) {
+            connections.beginAuthWait(player);
+        }
+    }
+
     public void stopLoginChallenge(Player player) {
         if (connections != null) {
             connections.stopLoginChallenge(player);

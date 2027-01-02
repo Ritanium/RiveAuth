@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.6 - 2027-01-02
+
+- After `/logout`, stop login reminders until that player joins the auth server again and still needs to log in.
+- Make admin state messages precise. A second `/ra lock` or `/ra block` says the player is already locked or blocked. `/ra unlock` and `/ra unblock` say the player is not locked or not blocked, with distinct wording. `/ra ipblock` and `/ra ipunblock` report already blocked and not blocked. A second `/ra unregister` says the player is not registered.
+- After `/ra unregister`, `/ra register` can register that name again. Unregister keeps the account row and clears the password, so admin register now treats a cracked account with no password as unregistered.
+- Restore tab completion for non-RiveAuth commands on lobby and other non-auth Paper servers. Auth-phase tab completion still shows only the needed login or register commands on the auth server, and `/riveauth:` names stay hidden from players.
+- Send `/ra accounts` as one message: the header, every account line, and the footer.
+- Update shipped `messages.yml` from the live Velocity file, then add the new 1.1.6 keys in the same theme.
+
 ## 1.1.5 - 2027-01-02
 
 - During authentication, tab completion shows only the commands that player needs. A player who must log in sees `/login` and `/l`. A player who must register sees `/register` and `/reg`.

@@ -16,7 +16,7 @@ network:
 - `false`: this backend never freezes movement, never teleports the player for authentication, and never blocks normal play. Display-name lookups and signed plugin messages stay enabled.
 - Omitted: this backend is the auth server only when its name matches `network.auth-server`. Existing auth-server installs keep working with that default. Velocity reports the backend name on the signed auth-state message. Set `network.server-name` if you want Paper to know the local name before the first player connects.
 
-On lobby and gameplay servers set `network.this-auth-server: false`.
+On lobby and gameplay servers set `network.this-auth-server: false`. Those backends keep tab completion for non-RiveAuth commands. Auth-phase tab completion applies only on the auth server.
 
 RiveCore is optional. When it is present, Paper reads `RankService.presentation` or `cachedPresentation` with `RiveAPI.serverContext()` and fills `{displayname}` with the visible rank prefix immediately followed by that player's username. Hidden staff ranks from `primary` are not used. `ChatService.appearance()` is not an offline rank source. Paper then sends that value to Velocity on `riveauth:main`. Admin lookups use the persistent UUID for that account: the verified premium UUID, or the cracked offline UUID. Do not shade RiveCore into RiveAuth. If RiveCore is absent, `{displayname}` is the raw name.
 

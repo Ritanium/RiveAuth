@@ -289,11 +289,20 @@ public final class AuthService {
                 return CommandResult.fail("premium.protected");
             }
             Optional<AccountRecord> existing = repository.findByUsername(username);
-            if (existing.isPresent()) {
+            if (existing.isPresent() && existing.get().registered()) {
                 return CommandResult.fail("register.already");
             }
-            AccountRecord account = repository.createCracked(username, null, ip);
-            repository.setMustChangePassword(account.id(), true);
+            if (existing.isPresent() && existing.get().premium()) {
+                return CommandResult.fail("premium.protected");
+            }
+            AccountRecord account;
+            if (existing.isPresent()) {
+                repository.resetCrackedPassword(existing.get().id());
+                account = repository.findById(existing.get().id()).orElseThrow();
+            } else {
+                account = repository.createCracked(username, null, ip);
+                repository.setMustChangePassword(account.id(), true);
+            }
             repository.audit("ADMIN", "ADMIN_REGISTER", Usernames.normalize(username), "pending-password");
             return CommandResult.ok("admin.register-created", account, null);
         } catch (DatabaseException ex) {

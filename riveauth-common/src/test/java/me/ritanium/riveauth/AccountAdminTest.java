@@ -76,6 +76,25 @@ class AccountAdminTest {
     }
 
     @Test
+    void unregisterThenAdminRegisterSucceedsAndJoinStillAsksToRegister() {
+        auth.register("AltAccount", "192.168.0.40", "CorrectHorse1", "CorrectHorse1");
+        AccountRecord before = repository.findByUsername("AltAccount").orElseThrow();
+        repository.resetCrackedPassword(before.id());
+        AccountRecord unregistered = repository.findByUsername("AltAccount").orElseThrow();
+        assertFalse(unregistered.registered());
+        assertEquals(AuthOutcome.Status.NEED_REGISTER, auth.completeOfflineLogin("AltAccount", "192.168.0.40").status());
+        assertTrue(auth.createPendingCracked("AltAccount", "admin").success());
+        AccountRecord pending = repository.findByUsername("AltAccount").orElseThrow();
+        assertEquals(before.id(), pending.id());
+        assertEquals(before.offlineUuid(), pending.offlineUuid());
+        assertFalse(pending.registered());
+        assertEquals(AuthOutcome.Status.NEED_REGISTER, auth.completeOfflineLogin("AltAccount", "192.168.0.40").status());
+        auth.register("AltAccount", "192.168.0.40", "AnotherPass1", "AnotherPass1");
+        assertTrue(repository.findByUsername("AltAccount").orElseThrow().registered());
+        assertEquals("register.already", auth.createPendingCracked("AltAccount", "admin").messageKey());
+    }
+
+    @Test
     void deleteAccountChangesStoredUuid() {
         auth.register("Builder", "192.168.0.11", "CorrectHorse1", "CorrectHorse1");
         AccountRecord before = repository.findByUsername("Builder").orElseThrow();

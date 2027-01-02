@@ -12,9 +12,9 @@ These commands are registered on Velocity.
 | `/logout` | | End the current session |
 | `/session` | | Show remaining session time |
 
-Until a player authenticates, Velocity and the Paper auth server allow only `/register`, `/reg`, `/login`, and `/l`. Every other command, including `/logout`, is blocked. Tab completion during that phase shows only the commands that player needs: `/login` and `/l` when the account is registered, or `/register` and `/reg` when it is not.
+Until a player authenticates, Velocity and the Paper auth server allow only `/register`, `/reg`, `/login`, and `/l`. Every other command, including `/logout`, is blocked. Tab completion during that phase shows only the commands that player needs: `/login` and `/l` when the account is registered, or `/register` and `/reg` when it is not. After `/logout`, login reminders stay off until that player joins the auth server again.
 
-Players use the un-namespaced commands such as `/login` and `/changepassword`. `/riveauth:` command names are hidden from player tab completion.
+Lobby and other non-auth Paper servers keep tab completion for non-RiveAuth commands. Players use the un-namespaced commands such as `/login` and `/changepassword`. `/riveauth:` command names are hidden from player tab completion.
 
 Passwords are never offered in tab completion. Other plugins can still intercept these commands if they listen first. Do not log command arguments on a public network.
 
@@ -33,14 +33,15 @@ Destructive commands require `/ra confirm` within 30 seconds. `/ra cancel` abort
 ### Accounts
 
 - `/ra info <player>` shows UUID, type, password hash, registration time, last login, session state, and lock state. `{hash}` and `{password_hash}` are the stored hash. Premium accounts and accounts without a password show `None`. Last login is `Online` while that player is connected, otherwise the logoff time.
-- `/ra accounts [page]`
+- `/ra accounts [page]` prints the header, every account line, and the footer as one message.
 - `/ra search <username>`
-- `/ra register <player>` creates a pending cracked account. The player must finish `/register`.
-- `/ra unregister <player>` keeps the cracked account and stored UUID, clears the password, and requires `/register` again. It does not allocate a new UUID.
+- `/ra register <player>` creates a pending cracked account. The player must finish `/register`. After `/ra unregister`, the same name can be registered again.
+- `/ra unregister <player>` keeps the cracked account and stored UUID, clears the password, and requires `/register` again. It does not allocate a new UUID. A second unregister says the player is not registered.
 - `/ra setpassword <player> <password>` only if `security.allow-admin-setpassword` is true
 - `/ra forcechangepassword <player>` requires `/login` first, then `/changepassword`, before the player is sent to the default server
 - `/ra forcelogout <player>`
 - `/ra lock <player>` / `/ra unlock <player>`
+- `/ra block <player>` / `/ra unblock <player>` use the same lock state with blocked wording. A second lock or block, or unlocking a player who is not locked or blocked, reports the current state.
 - `/ra rename <player> <newname>`
 - `/ra deleteaccount <player>` is console only. It resets a cracked account and assigns a new stored UUID. A premium account is refused immediately, before the confirmation prompt.
 
@@ -61,7 +62,7 @@ Deleting an account does not remove a premium reservation.
 ### Maintenance
 
 - `/ra attempts <player>` / `/ra clearattempts <player>`
-- `/ra ipinfo <ip>` / `/ra ipblock <ip>` / `/ra ipunblock <ip>`
+- `/ra ipinfo <ip>` / `/ra ipblock <ip>` / `/ra ipunblock <ip>`. Blocking an IP that is already blocked, or unblocking an IP that is not blocked, reports that state.
 - `/ra audit <player>`
 - `/ra stats`
 - `/ra database status/backup/cleanup`

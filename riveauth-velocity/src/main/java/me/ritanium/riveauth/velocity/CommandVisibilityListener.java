@@ -25,12 +25,17 @@ public final class CommandVisibilityListener {
         Player player = event.getPlayer();
         PendingAuth pending = plugin.pending(player.getUniqueId());
         boolean authenticated = pending != null && pending.authenticated();
-        boolean registered = pending != null && pending.outcome() != null && pending.outcome().account() != null;
+        boolean registered = pending != null && pending.outcome() != null && pending.outcome().account() != null
+                && pending.outcome().account().registered();
         boolean admin = Permissions.canUseAdmin(player);
+        boolean authServer = player.getCurrentServer()
+                .map(connection -> connection.getServerInfo().getName()
+                        .equalsIgnoreCase(plugin.runtime().configs().config().authServer()))
+                .orElse(false);
         RootCommandNode<?> root = event.getRootNode();
         List<String> remove = new ArrayList<>();
         for (CommandNode<?> child : root.getChildren()) {
-            if (!AuthPhaseCommands.visibleToPlayer(child.getName(), authenticated, registered, admin)) {
+            if (!AuthPhaseCommands.visibleToPlayer(child.getName(), authenticated, registered, admin, authServer)) {
                 remove.add(child.getName());
             }
         }

@@ -85,4 +85,25 @@ class AuthPhaseCommandsTest {
         assertFalse(AuthPhaseCommands.visibleToPlayer("ra", true, true, false));
         assertTrue(AuthPhaseCommands.visibleToPlayer("ra", true, true, true));
     }
+
+    @Test
+    void lobbyKeepsNonRiveAuthTabCompletion() {
+        assertTrue(AuthPhaseCommands.visibleToPlayer("spawn", false, true, false, false));
+        assertTrue(AuthPhaseCommands.visibleToPlayer("help", false, false, false, false));
+        assertTrue(AuthPhaseCommands.visibleToPlayer("home", true, true, false, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("riveauth:login", false, true, false, false));
+        assertFalse(AuthPhaseCommands.visibleToPlayer("ra", true, true, false, false));
+        assertEquals(
+                List.of("login", "spawn", "help", "home"),
+                AuthPhaseCommands.filterVisible(
+                        List.of("login", "spawn", "help", "home", "riveauth:login", "ra"),
+                        false, true, false, false)
+        );
+        assertEquals(
+                List.of("login", "l"),
+                AuthPhaseCommands.filterVisible(
+                        List.of("login", "l", "spawn", "help", "riveauth:login"),
+                        false, true, false, true)
+        );
+    }
 }

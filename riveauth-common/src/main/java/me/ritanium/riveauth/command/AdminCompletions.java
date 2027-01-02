@@ -8,7 +8,7 @@ import java.util.function.Predicate;
 public final class AdminCompletions {
     public static final List<String> VELOCITY_SUBCOMMANDS = List.of(
             "help", "info", "accounts", "search", "register", "unregister",
-            "setpassword", "forcechangepassword", "forcelogout", "lock", "unlock", "rename", "deleteaccount",
+            "setpassword", "forcechangepassword", "forcelogout", "lock", "unlock", "block", "unblock", "rename", "deleteaccount",
             "session", "premium", "conflicts", "conflict", "attempts", "clearattempts", "ipinfo", "ipblock",
             "ipunblock", "audit", "stats", "database", "reload", "version", "debug", "confirm", "cancel",
             "setup", "checksetup", "setspawn", "spawn", "delspawn", "setloginspawn", "setregisterspawn",
@@ -25,7 +25,7 @@ public final class AdminCompletions {
     private static final List<String> DATABASE_ARGS = List.of("status", "backup", "cleanup");
     private static final List<String> PLAYER_SUBCOMMANDS = List.of(
             "info", "search", "register", "unregister", "setpassword",
-            "forcechangepassword", "forcelogout", "lock", "unlock", "rename", "deleteaccount",
+            "forcechangepassword", "forcelogout", "lock", "unlock", "block", "unblock", "rename", "deleteaccount",
             "attempts", "clearattempts", "audit"
     );
 

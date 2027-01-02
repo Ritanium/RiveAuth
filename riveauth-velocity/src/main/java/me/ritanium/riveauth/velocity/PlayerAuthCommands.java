@@ -124,7 +124,7 @@ public final class PlayerAuthCommands implements SimpleCommand {
         if (result.success()) {
             pending.unauthenticate();
             plugin.messenger().sendAuthState(player);
-            plugin.ensureLoginChallenge(player);
+            plugin.beginAuthWait(player);
             plugin.proxy().getServer(plugin.runtime().configs().config().authServer())
                     .ifPresent(server -> player.createConnectionRequest(server).fireAndForget());
         }

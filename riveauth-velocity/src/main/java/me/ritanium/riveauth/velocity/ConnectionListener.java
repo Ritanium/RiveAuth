@@ -148,9 +148,11 @@ public final class ConnectionListener {
                     outcome.messageKey(),
                     MessageSupport.placeholders(plugin, player.getUsername(), null, null)
             ));
-            challenge(player.getUniqueId()).onJoin(false);
+            challenge(player.getUniqueId()).onJoin(false, onAuthServer(player));
             scheduleTimeout(player);
-            scheduleReminders(player);
+            if (LoginChallenge.shouldSendReminders(false, onAuthServer(player))) {
+                scheduleReminders(player);
+            }
         } else {
             if (dedicatedAuthServer()) {
                 pending.setRestrictUntilLeave(true);
@@ -216,6 +218,11 @@ public final class ConnectionListener {
                 && event.getPreviousServer().get().getServerInfo().getName()
                 .equalsIgnoreCase(plugin.runtime().configs().config().authServer())) {
             plugin.messenger().sendSpawnCommand(player, "afterauth");
+        }
+        if (pending != null && !pending.authenticated() && onAuthServer(player)) {
+            ensureLoginChallenge(player);
+        } else if (pending != null && !pending.authenticated()) {
+            stopRemindersOnly(player);
         }
     }
 
@@ -313,16 +320,38 @@ public final class ConnectionListener {
         }).delay(Duration.ofSeconds(hold)).schedule();
     }
 
+    void beginAuthWait(Player player) {
+        PendingAuth pending = plugin.pending(player.getUniqueId());
+        if (pending == null || pending.authenticated() || !player.isActive()) {
+            return;
+        }
+        stopRemindersOnly(player);
+        challenge(player.getUniqueId()).onLogout();
+        scheduleTimeout(player);
+        if (LoginChallenge.shouldSendReminders(false, onAuthServer(player))) {
+            ensureLoginChallenge(player);
+        }
+    }
+
     void ensureLoginChallenge(Player player) {
         PendingAuth pending = plugin.pending(player.getUniqueId());
         if (pending == null || pending.authenticated() || !player.isActive()) {
             return;
         }
-        LoginChallenge challenge = challenge(player.getUniqueId());
-        challenge.onLogout();
-        boolean registered = pending.outcome() != null && pending.outcome().account() != null;
-        sendAuthPrompt(player, registered, true);
         scheduleTimeout(player);
+        if (!LoginChallenge.shouldSendReminders(false, onAuthServer(player))) {
+            stopRemindersOnly(player);
+            challenge(player.getUniqueId()).onLogout();
+            return;
+        }
+        LoginChallenge challenge = challenge(player.getUniqueId());
+        boolean alreadyRunning = challenge.remindersRunning();
+        challenge.onAuthServer(false);
+        boolean registered = pending.outcome() != null && pending.outcome().account() != null
+                && pending.outcome().account().registered();
+        if (!alreadyRunning) {
+            sendAuthPrompt(player, registered, true);
+        }
         scheduleReminders(player);
     }
 
@@ -381,6 +410,9 @@ public final class ConnectionListener {
         if (reminderTasks.containsKey(player.getUniqueId())) {
             return;
         }
+        if (!LoginChallenge.shouldSendReminders(false, onAuthServer(player))) {
+            return;
+        }
         LoginChallenge challenge = challenge(player.getUniqueId());
         if (!challenge.remindersRunning()) {
             challenge.startReminders();
@@ -388,7 +420,8 @@ public final class ConnectionListener {
         int interval = Math.max(3, plugin.runtime().configs().config().reminderIntervalSeconds());
         ScheduledTask scheduled = plugin.proxy().getScheduler().buildTask(plugin, task -> {
             PendingAuth pending = plugin.pending(player.getUniqueId());
-            if (pending == null || pending.authenticated() || !player.isActive()) {
+            if (pending == null || pending.authenticated() || !player.isActive()
+                    || !LoginChallenge.shouldSendReminders(false, onAuthServer(player))) {
                 task.cancel();
                 reminderTasks.remove(player.getUniqueId(), task);
                 LoginChallenge current = challenges.get(player.getUniqueId());
@@ -397,10 +430,26 @@ public final class ConnectionListener {
                 }
                 return;
             }
-            boolean registered = pending.outcome() != null && pending.outcome().account() != null;
+            boolean registered = pending.outcome() != null && pending.outcome().account() != null
+                    && pending.outcome().account().registered();
             sendAuthPrompt(player, registered, false);
         }).repeat(Duration.ofSeconds(interval)).schedule();
         reminderTasks.put(player.getUniqueId(), scheduled);
+    }
+
+    private void stopRemindersOnly(Player player) {
+        LoginChallenge challenge = challenges.get(player.getUniqueId());
+        if (challenge != null) {
+            challenge.stopReminders();
+        }
+        cancelTask(reminderTasks.remove(player.getUniqueId()));
+    }
+
+    private boolean onAuthServer(Player player) {
+        String authServer = plugin.runtime().configs().config().authServer();
+        return player.getCurrentServer()
+                .map(connection -> connection.getServerInfo().getName().equalsIgnoreCase(authServer))
+                .orElse(false);
     }
 
     private void sendAuthPrompt(Player player, boolean registered, boolean required) {

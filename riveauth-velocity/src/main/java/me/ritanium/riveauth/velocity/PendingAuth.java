@@ -78,6 +78,15 @@ public final class PendingAuth {
         }
     }
 
+    public void requireRegister() {
+        this.authenticated = false;
+        this.holdOnAuth = false;
+        this.mustChangePassword = false;
+        this.joinAnnounced = false;
+        this.joinSoundPlayed = false;
+        this.outcome = AuthOutcome.needRegister();
+    }
+
     public boolean joinAnnounced() {
         return joinAnnounced;
     }

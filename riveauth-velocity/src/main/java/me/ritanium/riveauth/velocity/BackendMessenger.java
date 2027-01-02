@@ -22,7 +22,8 @@ public final class BackendMessenger {
     public void sendAuthState(Player player) {
         PendingAuth pending = plugin.pending(player.getUniqueId());
         boolean authenticated = pending != null && pending.authenticated();
-        boolean registered = pending != null && pending.outcome().account() != null;
+        boolean registered = pending != null && pending.outcome() != null && pending.outcome().account() != null
+                && pending.outcome().account().registered();
         AccountType type = pending == null ? null : pending.outcome().accountType();
         long expires = 0L;
         if (pending != null && pending.outcome().sessionExpiresAt() != null) {

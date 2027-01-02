@@ -30,25 +30,35 @@ class LogoutReminderTest {
     }
 
     @Test
-    void logoutRestartsLoginReminders() {
+    void logoutStopsRemindersUntilThePlayerJoinsTheAuthServerAgain() {
         LoginChallenge challenge = new LoginChallenge();
         challenge.onJoin(true);
         assertFalse(challenge.remindersRunning());
         assertEquals(0, challenge.reminderStarts());
 
         challenge.onLogout();
-        assertTrue(challenge.remindersRunning());
-        assertEquals(1, challenge.reminderStarts());
+        assertFalse(challenge.remindersRunning());
+        assertEquals(0, challenge.reminderStarts());
+        assertFalse(LoginChallenge.shouldSendReminders(false, false));
         assertEquals("login.reminder", AuthChallenge.reminderKey(true));
         assertEquals("login.required", AuthChallenge.requiredKey(true));
 
         challenge.onLogout();
+        assertEquals(0, challenge.reminderStarts());
+
+        challenge.onAuthServer(false);
+        assertTrue(challenge.remindersRunning());
         assertEquals(1, challenge.reminderStarts());
+        assertTrue(LoginChallenge.shouldSendReminders(false, true));
 
         challenge.onAuthenticated();
         assertFalse(challenge.remindersRunning());
 
         challenge.onLogout();
+        assertFalse(challenge.remindersRunning());
+        challenge.onJoin(false, false);
+        assertFalse(challenge.remindersRunning());
+        challenge.onAuthServer(false);
         assertTrue(challenge.remindersRunning());
         assertEquals(2, challenge.reminderStarts());
     }

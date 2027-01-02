@@ -6,8 +6,10 @@ import com.velocitypowered.api.proxy.Player;
 import me.ritanium.riveauth.RiveAuthVersion;
 import me.ritanium.riveauth.api.AccountType;
 import me.ritanium.riveauth.auth.AuthService;
+import me.ritanium.riveauth.command.AccountsListing;
 import me.ritanium.riveauth.command.AdminCompletions;
 import me.ritanium.riveauth.command.AdminConfirmations;
+import me.ritanium.riveauth.command.AdminStates;
 import me.ritanium.riveauth.command.AdminUsage;
 import me.ritanium.riveauth.util.InfoPlaceholders;
 import me.ritanium.riveauth.database.AccountRecord;
@@ -83,8 +85,10 @@ public final class AdminCommands implements SimpleCommand {
             case "setpassword" -> setPassword(source, args);
             case "forcechangepassword" -> forceChange(source, args);
             case "forcelogout" -> forceLogout(source, args);
-            case "lock" -> lock(source, args, true);
-            case "unlock" -> lock(source, args, false);
+            case "lock" -> lock(source, args, true, false);
+            case "unlock" -> lock(source, args, false, false);
+            case "block" -> lock(source, args, true, true);
+            case "unblock" -> lock(source, args, false, true);
             case "rename" -> rename(source, args);
             case "deleteaccount" -> deleteAccount(source, args);
             case "session" -> session(source, args);
@@ -143,21 +147,43 @@ public final class AdminCommands implements SimpleCommand {
         int page = args.length > 1 ? parsePage(args[1]) : 1;
         int total = plugin.runtime().repository().countAccounts();
         int pages = Math.max(1, (int) Math.ceil(total / 10.0));
-        send(source, "admin.accounts-header", Map.of(
-                "page", String.valueOf(page),
-                "pages", String.valueOf(pages),
-                "total", String.valueOf(total),
-                "remaining", String.valueOf(pages),
-                "attempts", String.valueOf(total)
-        ));
-        for (AccountRecord record : plugin.runtime().repository().listAccounts((page - 1) * 10, 10)) {
-            send(source, "admin.account-line", Map.of(
-                    "username", record.username(),
-                    "account_type", record.type().name(),
-                    "id", String.valueOf(record.id()),
-                    "reason", String.valueOf(record.id())
-            ));
+        Map<String, String> pageValues = AccountsListing.pageValues(page, pages, total);
+        List<AccountRecord> records = plugin.runtime().repository().listAccounts((page - 1) * 10, 10);
+        sendAccounts(source, pageValues, records);
+    }
+
+    private void sendAccounts(CommandSource source, Map<String, String> pageValues, List<AccountRecord> records) {
+        List<String> names = records.stream().map(AccountRecord::username).toList();
+        boolean needsPrefix = needsDisplayName("admin.accounts-header", "admin.account-line", "admin.accounts-footer");
+        if (!needsPrefix || names.stream().allMatch(plugin::displayNameReady)) {
+            replyAccounts(source, pageValues, records);
+            return;
         }
+        java.util.concurrent.CompletableFuture<?>[] lookups = names.stream()
+                .map(plugin::resolveDisplayNameAsync)
+                .toArray(java.util.concurrent.CompletableFuture[]::new);
+        java.util.concurrent.CompletableFuture.allOf(lookups).whenComplete((ignored, error) ->
+                replyAccounts(source, pageValues, records));
+    }
+
+    private void replyAccounts(CommandSource source, Map<String, String> pageValues, List<AccountRecord> records) {
+        Map<String, String> headerValues = values(source);
+        headerValues.putAll(pageValues);
+        List<String> lines = AccountsListing.lines(
+                plugin.runtime().configs().messages(),
+                headerValues,
+                records,
+                record -> {
+                    Map<String, String> line = new HashMap<>(headerValues);
+                    line.put("username", record.username());
+                    line.put("account_type", record.type().name());
+                    line.put("id", String.valueOf(record.id()));
+                    line.put("reason", String.valueOf(record.id()));
+                    applyRequested(line, record.username(), plugin.displayNameForReply(record.username()));
+                    return line;
+                }
+        );
+        source.sendMessage(plugin.runtime().configs().messages().join(lines));
     }
 
     private void search(CommandSource source, String[] args) {
@@ -247,6 +273,10 @@ public final class AdminCommands implements SimpleCommand {
             send(source, "admin.forcechange-missing", Map.of("username", args[1]));
             return;
         }
+        if (AdminStates.alreadyMustChange(account.get())) {
+            send(source, "admin.forcechange-already", Map.of("username", account.get().username()));
+            return;
+        }
         plugin.runtime().repository().setMustChangePassword(account.get().id(), true);
         plugin.runtime().repository().audit(actor(source), "FORCE_CHANGE_PASSWORD", account.get().usernameNormalized(), "login-required");
         plugin.proxy().getPlayer(args[1]).ifPresent(player -> {
@@ -289,17 +319,29 @@ public final class AdminCommands implements SimpleCommand {
         send(source, "admin.forcelogout-success", Map.of("username", account.get().username()));
     }
 
-    private void lock(CommandSource source, String[] args, boolean locked) {
+    private void lock(CommandSource source, String[] args, boolean locked, boolean blockWording) {
         if (!require(source, Permissions.ADMIN)) {
             return;
         }
         if (args.length < 2) {
-            usage(source, locked ? "lock <player>" : "unlock <player>");
+            usage(source, blockWording
+                    ? (locked ? "block <player>" : "unblock <player>")
+                    : (locked ? "lock <player>" : "unlock <player>"));
             return;
         }
         Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(args[1]);
         if (account.isEmpty()) {
             send(source, "admin.lock-missing", Map.of("username", args[1]));
+            return;
+        }
+        if (locked && AdminStates.alreadyLocked(account.get())) {
+            send(source, blockWording ? "admin.block-already" : "admin.lock-already",
+                    Map.of("username", account.get().username()));
+            return;
+        }
+        if (!locked && AdminStates.alreadyUnlocked(account.get())) {
+            send(source, blockWording ? "admin.unblock-not-blocked" : "admin.unlock-not-locked",
+                    Map.of("username", account.get().username()));
             return;
         }
         plugin.runtime().repository().setLocked(account.get().id(), locked);
@@ -309,7 +351,10 @@ public final class AdminCommands implements SimpleCommand {
                     plugin.runtime().configs().messages().kick("error.locked",
                             MessageSupport.placeholders(plugin, player.getUsername(), null, null))));
         }
-        send(source, locked ? "admin.lock-success" : "admin.unlock-success", Map.of("username", account.get().username()));
+        String success = locked
+                ? (blockWording ? "admin.block-success" : "admin.lock-success")
+                : (blockWording ? "admin.unblock-success" : "admin.unlock-success");
+        send(source, success, Map.of("username", account.get().username()));
     }
 
     private void rename(CommandSource source, String[] args) {
@@ -381,6 +426,10 @@ public final class AdminCommands implements SimpleCommand {
                     send(source, "admin.session-remove-missing", Map.of("username", args[2]));
                     return;
                 }
+                if (plugin.runtime().repository().findSession(account.get().id()).isEmpty()) {
+                    send(source, "admin.session-remove-none", Map.of("username", account.get().username()));
+                    return;
+                }
                 plugin.runtime().repository().deleteSession(account.get().id());
                 send(source, "admin.session-removed", Map.of("username", account.get().username()));
             }
@@ -440,6 +489,10 @@ public final class AdminCommands implements SimpleCommand {
                 }
                 if (!Usernames.isValid(args[2])) {
                     send(source, "admin.premium-reserve-invalid");
+                    return;
+                }
+                if (plugin.runtime().repository().isReserved(args[2])) {
+                    send(source, "admin.premium-already-reserved", Map.of("username", args[2]));
                     return;
                 }
                 plugin.runtime().repository().reserveUsername(args[2], null, actor(source));
@@ -598,6 +651,15 @@ public final class AdminCommands implements SimpleCommand {
         }
         if (args.length < 2 || !IpAddresses.isValid(args[1])) {
             usage(source, block ? "ipblock <ip>" : "ipunblock <ip>");
+            return;
+        }
+        boolean alreadyBlocked = plugin.runtime().repository().isIpBlocked(args[1]);
+        if (block && alreadyBlocked) {
+            send(source, "admin.ip-already-blocked", Map.of("ip", args[1]));
+            return;
+        }
+        if (!block && !alreadyBlocked) {
+            send(source, "admin.ip-not-blocked", Map.of("ip", args[1]));
             return;
         }
         if (block) {
@@ -819,8 +881,9 @@ public final class AdminCommands implements SimpleCommand {
         }
         if ("unregister".equals(action)) {
             Optional<AccountRecord> account = plugin.runtime().repository().findByUsername(args[1]);
-            if (account.isEmpty()) {
-                send(source, "admin.unregister-missing", Map.of("username", args[1]));
+            if (account.isEmpty() || AdminStates.unregisteredCracked(account.get())) {
+                send(source, account.isEmpty() ? "admin.unregister-missing" : "admin.unregister-not-registered",
+                        Map.of("username", args[1]));
                 return;
             }
             if (!AdminConfirmations.unregisterNeedsConfirm(account.get())) {
@@ -880,6 +943,10 @@ public final class AdminCommands implements SimpleCommand {
                 send(source, "admin.unregister-missing", Map.of("username", username));
                 return;
             }
+            if (AdminStates.unregisteredCracked(account.get())) {
+                send(source, "admin.unregister-not-registered", Map.of("username", account.get().username()));
+                return;
+            }
             if (account.get().premium()) {
                 send(source, "admin.unregister-premium", Map.of("username", account.get().username()));
                 return;
@@ -887,7 +954,7 @@ public final class AdminCommands implements SimpleCommand {
             plugin.runtime().repository().resetCrackedPassword(account.get().id());
             plugin.runtime().repository().audit(actor(source), "UNREGISTER", account.get().usernameNormalized(),
                     "uuid-kept=" + account.get().offlineUuid());
-            unauthenticateOnline(username, "register.pending");
+            requireRegisterOnline(username, "register.pending");
             send(source, "admin.unregister-success", Map.of("username", account.get().username()));
         } catch (RuntimeException ex) {
             plugin.logger().error("Unregister failed", ex);
@@ -938,13 +1005,13 @@ public final class AdminCommands implements SimpleCommand {
         send(source, "admin.unreserve-success", Map.of("username", args[2]));
     }
 
-    private void unauthenticateOnline(String username, String messageKey) {
+    private void requireRegisterOnline(String username, String messageKey) {
         plugin.proxy().getPlayer(username).ifPresent(player -> {
             PendingAuth pendingAuth = plugin.pending(player.getUniqueId());
             if (pendingAuth != null) {
-                pendingAuth.unauthenticate();
+                pendingAuth.requireRegister();
                 plugin.messenger().sendAuthState(player);
-                plugin.ensureLoginChallenge(player);
+                plugin.beginAuthWait(player);
             }
             player.sendMessage(plugin.runtime().configs().messages().component(
                     messageKey, MessageSupport.placeholders(plugin, player.getUsername(), null, null)));
@@ -1146,7 +1213,7 @@ public final class AdminCommands implements SimpleCommand {
             case "premium" -> Permissions.has(source, Permissions.PREMIUM);
             case "conflicts", "conflict" -> Permissions.has(source, Permissions.CONFLICT);
             case "attempts", "clearattempts", "ipinfo", "audit" -> Permissions.has(source, Permissions.AUDIT);
-            case "lock", "unlock", "rename", "ipblock", "ipunblock" -> Permissions.has(source, Permissions.ADMIN);
+            case "lock", "unlock", "block", "unblock", "rename", "ipblock", "ipunblock" -> Permissions.has(source, Permissions.ADMIN);
             case "database" -> Permissions.has(source, Permissions.DATABASE);
             case "reload" -> Permissions.has(source, Permissions.RELOAD);
             case "debug" -> Permissions.has(source, Permissions.DEBUG);

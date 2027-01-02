@@ -26,4 +26,11 @@ public record AccountRecord(
     public boolean cracked() {
         return type == AccountType.CRACKED;
     }
+
+    public boolean registered() {
+        if (premium()) {
+            return true;
+        }
+        return passwordHash != null && !passwordHash.isBlank();
+    }
 }

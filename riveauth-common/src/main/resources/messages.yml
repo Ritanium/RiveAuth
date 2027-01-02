@@ -87,52 +87,49 @@ logout:
 timeout:
   kick:
   - <gold><b>RiveMC</b></gold>
-  - <dark_gray>Authentication Timeout
   - ''
   - <gray>You took so long to authenticate that we kicked you.
   - <gray>Please reconnect and log in again.
+  - ''
+  - '<red>Error? Contact us'
+  - '<gray>{discord}'
 error:
   database:
   - <gold><b>RiveMC</b></gold>
-  - <dark_gray>Authentication Unavailable
   - ''
-  - <gray>Authentication is temporarily unavailable.
-  - <gray>Please try again later.
+  - <red>Authentication is temporarily unavailable.
+  - <red>Please try again later.
   - ''
   - <blue><b>Discord
   - <gray>{discord}
   locked:
   - <gold><b>RiveMC</b></gold>
-  - <dark_gray>Account Locked
   - ''
-  - <red>This account is limited by an administrator.
-  - <gray>Please contact our support team to resolve this issue.
+  - <red>This account is locked by an administrator.
+  - <red>Please contact our support team to resolve this issue.
   - ''
   - <blue><b>Discord
   - <gray>{discord}
   ip-blocked:
   - <gold><b>RiveMC</b></gold>
-  - <dark_gray>IP Address Blocked
   - ''
-  - <gray>Your IP address is restricted and you cannot join the server.
-  - <gray>Please contact our support team to resolve this issue.
+  - <red>Your IP address is blocked and you cannot join the server.
+  - <red>Please contact our support team to resolve this issue.
   - ''
   - <blue><b>Discord
   - <gray>{discord}
   invalid-username:
   - <gold><b>RiveMC</b></gold>
-  - <dark_gray>Invalid Username
   - ''
   - <red>Your username contains invalid characters.
-  - <gray>Please contact our support team to resolve this issue.
+  - <red>Please contact our support team to resolve this issue.
   - ''
   - <blue><b>Discord
   - <gray>{discord}
   cracked-disabled:
   - <gold><b>RiveMC</b></gold>
-  - <dark_gray>Offline Authentication Disabled
   - ''
-  - <red>Offline authentication is disabled.
+  - <red>Offline authentication is currently disabled.
   - ''
   - <blue><b>Discord
   - <gray>{discord}
@@ -175,6 +172,8 @@ help:
     session
   - <gray>/ra <white>lock <yellow><player> <dark_gray>- <gold>Lock an account
   - <gray>/ra <white>unlock <yellow><player> <dark_gray>- <gold>Unlock an account
+  - <gray>/ra <white>block <yellow><player> <dark_gray>- <gold>Block an account
+  - <gray>/ra <white>unblock <yellow><player> <dark_gray>- <gold>Unblock an account
   - <gray>/ra <white>rename <yellow><player> <yellow><newname> <dark_gray>- <gold>Rename
     an account
   - <gray>/ra <white>deleteaccount <yellow><player> <dark_gray>- <gold>Delete an account
@@ -236,7 +235,7 @@ admin:
   - ' <dark_gray>◆ <gray>Locked: <green>{reason}'
   - ''
   reloaded: '{prefix} <green>Configuration and messages reloaded.'
-  version: '{prefix} <green>RiveAuth <gold>{version} <green>by <gold>R1tanium'
+  version: '{prefix} <green>RiveAuth <gold>v{version} <green>by <gold>R1tanium'
   debug-on: '{prefix} <green>Debug logging enabled.'
   debug-off: '{prefix} <green>Debug logging disabled.'
   not-found: '{prefix} <red>No matching account was found.'
@@ -261,17 +260,22 @@ admin:
   - ' <dark_gray>◆ <gray>5. <green>Point cracked players at routing.cracked-hostname.'
   checksetup-ok: '{prefix} <green>Setup looks perfect.'
   checksetup-problem: '{prefix} <red>Setup problem: <#FFFFFF>{reason}'
-  accounts-header: '{prefix} <#94A3B8>Accounts page <#FFFFFF>{page}<#94A3B8> of <#FFFFFF>{pages}<#94A3B8>
-    (<#FFFFFF>{total}<#94A3B8> total)'
-  account-line: '{prefix} <#FFFFFF>{displayname} <#94A3B8>{account_type} <#64748B>id
-    {id}'
+  accounts-header:
+  - ''
+  - '<gold>            <b>Accounts List</b></gold><gray> ({total} Total Accounts)'
+  - ''
+  account-line: 
+  - ' <dark_gray>◇ {id}. <green>{displayname} <gold>→ <gray>{account_type}'
+  accounts-footer:
+  - ''
+  - '<gold>            <gray>Page {page} of {pages}'
   search-line: '{prefix} <gold>{displayname} <green>{account_type}'
   register-created: '{prefix} <green>Created a pending cracked account for <gold>{displayname}<green>.
     They must finish /register themselves.'
   register-offline: '{prefix} <red>Created a pending account for <gold>{displayname}<red>.
     They must join and run /register.'
   session-info: '{prefix} {displayname}<green>''s session will expire on <gold>{time}<green>.'
-  session-none: '{prefix} <#94A3B8><#FFFFFF>{displayname}<#94A3B8> has no stored session.'
+  session-none: '{prefix} <#FFFFFF>{displayname} <green>has no stored session.'
   session-line: '{prefix} <#94A3B8>Account <#FFFFFF>{id}<#94A3B8>  IP <#FFFFFF>{ip}<#94A3B8>  expires
     <#FFFFFF>{time}'
   session-cleanup: '{prefix} <#34D399>Removed <#FFFFFF>{attempts}<#34D399> expired
@@ -416,6 +420,20 @@ admin:
   attempts-cleared: '{prefix} <green>Cleared login attempts for <gold>{displayname}<green>.'
   ip-blocked: '{prefix} <green>Blocked <gold>{ip}<green>.'
   ip-unblocked: '{prefix} <green>Unblocked <gold>{ip}<green>.'
+  lock-already: '{prefix} <red><gold>{displayname}<red> is already locked.'
+  unlock-not-locked: '{prefix} <red><gold>{displayname}<red> is not locked.'
+  block-success: '{prefix} <green>You have successfully blocked <gold>{displayname}<green>.'
+  unblock-success: '{prefix} <green>You have successfully unblocked <gold>{displayname}<green>.'
+  block-already: '{prefix} <red><gold>{displayname}<red> is already blocked.'
+  unblock-not-blocked: '{prefix} <red><gold>{displayname}<red> is not blocked.'
+  ip-already-blocked: '{prefix} <red><gold>{ip}<red> is already blocked.'
+  ip-not-blocked: '{prefix} <red><gold>{ip}<red> is not blocked.'
+  unregister-not-registered: '{prefix} <red><gold>{displayname}<red> is not registered.'
+  register-already: '{prefix} <red><gold>{displayname}<red> is already registered.'
+  forcechange-already: '{prefix} <red><gold>{displayname}<red> must already change
+    their password.'
+  session-remove-none: '{prefix} <red><gold>{displayname}<red> has no stored session.'
+  premium-already-reserved: '{prefix} <red><gold>{displayname}<red> is already reserved.'
 titles:
   login-title: <gradient:#6366F1:#22D3EE><bold>Login</bold></gradient>
   login-subtitle: <#22D3EE>/login [password]
@@ -425,4 +443,4 @@ titles:
   success-subtitle: <#6366F1>Welcome, {player}
   premium-title: <gradient:#6366F1:#22D3EE><bold>Premium account</bold></gradient>
   premium-subtitle: <#22D3EE>Sending you to the lobby
-messages-revision: 8
+messages-revision: 9

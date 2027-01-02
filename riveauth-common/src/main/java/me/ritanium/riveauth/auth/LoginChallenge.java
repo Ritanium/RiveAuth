@@ -1,9 +1,9 @@
 package me.ritanium.riveauth.auth;
 
 /**
- * Tracks one login-reminder loop per player. Join starts the loop. Logout
- * starts it again after a successful login. A second logout while reminders
- * are already running does not start another loop.
+ * Tracks one login-reminder loop per player. Reminders start only while the
+ * player is on the auth server and still needs to log in. Logout stops the
+ * loop until that player joins the auth server again.
  */
 public final class LoginChallenge {
     private boolean remindersRunning;
@@ -31,8 +31,14 @@ public final class LoginChallenge {
     }
 
     public void onJoin(boolean authenticated) {
-        if (!authenticated) {
+        onJoin(authenticated, true);
+    }
+
+    public void onJoin(boolean authenticated, boolean onAuthServer) {
+        if (!authenticated && onAuthServer) {
             startReminders();
+        } else {
+            stopReminders();
         }
     }
 
@@ -41,6 +47,14 @@ public final class LoginChallenge {
     }
 
     public void onLogout() {
-        startReminders();
+        stopReminders();
+    }
+
+    public void onAuthServer(boolean authenticated) {
+        onJoin(authenticated, true);
+    }
+
+    public static boolean shouldSendReminders(boolean authenticated, boolean onAuthServer) {
+        return !authenticated && onAuthServer;
     }
 }

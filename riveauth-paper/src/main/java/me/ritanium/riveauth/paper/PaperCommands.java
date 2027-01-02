@@ -115,11 +115,12 @@ public final class PaperCommands implements CommandExecutor, TabCompleter, Liste
         boolean authenticated = plugin.authenticated(player);
         boolean registered = plugin.registered(player);
         boolean admin = PaperPermissions.canUseAdmin(player);
+        boolean authServer = plugin.authServer();
         event.getCommands().removeIf(command ->
-                !AuthPhaseCommands.visibleToPlayer(command, authenticated, registered, admin)
+                !AuthPhaseCommands.visibleToPlayer(command, authenticated, registered, admin, authServer)
                         && !(authenticated && admin && AdminAccess.isAdminCommand(command)));
         event.getCommands().removeIf(AuthPhaseCommands::namespacedRiveAuth);
-        if (!authenticated) {
+        if (authServer && !authenticated) {
             event.getCommands().removeIf(command ->
                     !AuthPhaseCommands.tabCompleteDuringAuth(registered).contains(AuthPhaseCommands.rawLabel(command)));
         } else if (!admin) {

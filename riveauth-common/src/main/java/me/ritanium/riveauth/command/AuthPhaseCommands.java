@@ -55,6 +55,21 @@ public final class AuthPhaseCommands {
      * every {@code riveauth:} command stays hidden so players use {@code /login}.
      */
     public static boolean visibleToPlayer(String command, boolean authenticated, boolean registered, boolean admin) {
+        return visibleToPlayer(command, authenticated, registered, admin, true);
+    }
+
+    /**
+     * Auth-phase tab completion applies only on the authentication server.
+     * Lobby and other gameplay backends keep every non-RiveAuth command.
+     * {@code riveauth:} names stay hidden from players on every backend.
+     */
+    public static boolean visibleToPlayer(
+            String command,
+            boolean authenticated,
+            boolean registered,
+            boolean admin,
+            boolean authServer
+    ) {
         if (command == null || command.isBlank()) {
             return false;
         }
@@ -62,7 +77,7 @@ public final class AuthPhaseCommands {
             return false;
         }
         String raw = rawLabel(command);
-        if (!authenticated) {
+        if (authServer && !authenticated) {
             return tabCompleteDuringAuth(registered).contains(raw);
         }
         if (AdminAccess.isAdminCommand(label(command)) && !admin) {
@@ -77,12 +92,22 @@ public final class AuthPhaseCommands {
             boolean registered,
             boolean admin
     ) {
+        return filterVisible(commands, authenticated, registered, admin, true);
+    }
+
+    public static List<String> filterVisible(
+            Iterable<String> commands,
+            boolean authenticated,
+            boolean registered,
+            boolean admin,
+            boolean authServer
+    ) {
         List<String> visible = new ArrayList<>();
         if (commands == null) {
             return visible;
         }
         for (String command : commands) {
-            if (visibleToPlayer(command, authenticated, registered, admin)) {
+            if (visibleToPlayer(command, authenticated, registered, admin, authServer)) {
                 visible.add(command);
             }
         }
