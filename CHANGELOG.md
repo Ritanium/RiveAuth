@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4 - 2027-01-02
+
+- Withdraw 1.1.3 and restore the 1.1.2 authentication behavior.
+- While a player is in the authentication phase, allow only `/register`, `/reg`, `/login`, and `/l`. Every other command, including `/logout`, stays blocked on Velocity and on the Paper auth server until the player authenticates.
+
 ## 1.1.2 - 2027-01-02
 
 - Replace `{hash}` on `/ra info <player>` with the stored password hash. `{password_hash}` still works.

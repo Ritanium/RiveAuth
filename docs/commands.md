@@ -12,6 +12,8 @@ These commands are registered on Velocity.
 | `/logout` | | End the current session |
 | `/session` | | Show remaining session time |
 
+Until a player authenticates, Velocity and the Paper auth server allow only `/register`, `/reg`, `/login`, and `/l`. Every other command, including `/logout`, is blocked.
+
 Passwords are never offered in tab completion. Other plugins can still intercept these commands if they listen first. Do not log command arguments on a public network.
 
 Premium accounts cannot use password commands.

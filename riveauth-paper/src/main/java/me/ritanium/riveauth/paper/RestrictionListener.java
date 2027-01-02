@@ -1,6 +1,7 @@
 package me.ritanium.riveauth.paper;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+import me.ritanium.riveauth.command.AuthPhaseCommands;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -25,8 +26,6 @@ import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
-
-import java.util.Locale;
 
 public final class RestrictionListener implements Listener {
     private final RiveAuthPaperPlugin plugin;
@@ -58,14 +57,20 @@ public final class RestrictionListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
-        if (!plugin.restricted(event.getPlayer()) || !plugin.configs().config().restrictCommands()) {
+        Player player = event.getPlayer();
+        if (!plugin.authServer()) {
             return;
         }
-        String message = event.getMessage().substring(1).trim();
-        String label = message.split(" ")[0].toLowerCase(Locale.ROOT);
-        int colon = label.indexOf(':');
-        if (colon >= 0) {
-            label = label.substring(colon + 1);
+        String label = AuthPhaseCommands.label(event.getMessage());
+        if (!plugin.authenticated(player)) {
+            if (AuthPhaseCommands.allowedDuringAuth(label)) {
+                return;
+            }
+            deny(event, player);
+            return;
+        }
+        if (!plugin.restricted(player) || !plugin.configs().config().restrictCommands()) {
+            return;
         }
         if (plugin.configs().config().allowedCommands().contains(label)
                 || label.equals("riveauth") || label.equals("ra") || label.equals("rauth")
@@ -74,9 +79,13 @@ public final class RestrictionListener implements Listener {
                 || label.equals("logout") || label.equals("session")) {
             return;
         }
+        deny(event, player);
+    }
+
+    private void deny(PlayerCommandPreprocessEvent event, Player player) {
         event.setCancelled(true);
-        event.getPlayer().sendMessage(plugin.configs().messages().component(
-                "error.command-blocked", plugin.placeholders(event.getPlayer())));
+        player.sendMessage(plugin.configs().messages().component(
+                "error.command-blocked", plugin.placeholders(player)));
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

@@ -65,7 +65,7 @@ If a world is missing, RiveAuth logs a warning and leaves the player where they 
 
 ## Restrictions
 
-On the auth server, until Velocity confirms authentication, Paper cancels movement, camera movement, chat, unauthorized commands, block changes, item drop and pickup, inventory use, crafting, damage, interaction, teleportation, portals, vehicles and hunger loss. When the network uses a dedicated auth server, those locks stay in place after login until the player is sent away. A player who must change their password stays locked until `/changepassword` succeeds. Other backends skip those locks.
+On the auth server, until Velocity confirms authentication, Paper cancels movement, camera movement, chat, every command except `/register`, `/reg`, `/login`, and `/l`, block changes, item drop and pickup, inventory use, crafting, damage, interaction, teleportation, portals, vehicles and hunger loss. When the network uses a dedicated auth server, those locks stay in place after login until the player is sent away. A player who must change their password stays locked until `/changepassword` succeeds. Other backends skip those locks.
 
 Optional settings:
 

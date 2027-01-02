@@ -182,6 +182,11 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         return state == null || !state.authenticated() || state.holdRestrictions();
     }
 
+    public boolean authenticated(Player player) {
+        PaperAuthState state = states.get(player.getUniqueId());
+        return state != null && state.authenticated();
+    }
+
     public boolean authServer() {
         return AuthServerRole.isAuthServer(
                 configs.config().thisAuthServer(),
