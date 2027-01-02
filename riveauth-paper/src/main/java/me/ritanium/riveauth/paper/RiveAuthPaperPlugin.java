@@ -2,6 +2,7 @@ package me.ritanium.riveauth.paper;
 
 import me.ritanium.riveauth.RiveAuthVersion;
 import me.ritanium.riveauth.api.AccountType;
+import me.ritanium.riveauth.auth.AuthChallenge;
 import me.ritanium.riveauth.config.ConfigService;
 import me.ritanium.riveauth.log.JulLogger;
 import me.ritanium.riveauth.network.AuthServerRole;
@@ -111,10 +112,11 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             AuthStatePayload payload = AuthStatePayload.decode(verified.payload());
             PaperAuthState state = states.computeIfAbsent(player.getUniqueId(), PaperAuthState::new);
             boolean wasAuthenticated = state.authenticated();
+            boolean wasConfirmed = state.confirmed();
             state.apply(payload.authenticated(), payload.registered(), payload.accountType(), payload.holdRestrictions());
             Bukkit.getScheduler().runTask(this, () -> {
                 rememberBackendName(payload.serverName());
-                applyState(player, state, wasAuthenticated);
+                applyState(player, state, wasAuthenticated, wasConfirmed);
             });
         } else if (verified.type() == MessageTypes.SPAWN_COMMAND) {
             String command = new String(verified.payload(), StandardCharsets.UTF_8);
@@ -156,8 +158,9 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             if (state != null && !state.authenticated() && configs.config().failClosed() && authServer()) {
                 applyRestrictions(player);
                 spawns.teleportAuth(player, state.registered());
-                if (state.confirmed() && !state.premium()) {
+                if (state.confirmed() && !state.premium() && !state.prompted()) {
                     showPrompt(player, state.registered());
+                    state.markPrompted();
                 }
             }
         }, 10L);
@@ -230,7 +233,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         return values;
     }
 
-    private void applyState(Player player, PaperAuthState state, boolean wasAuthenticated) {
+    private void applyState(Player player, PaperAuthState state, boolean wasAuthenticated, boolean wasConfirmed) {
         if (!player.isOnline()) {
             return;
         }
@@ -244,28 +247,23 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
             if (!wasAuthenticated && authServer()) {
                 if (state.premium()) {
                     playConfiguredSound(player, "success");
-                    player.showTitle(Title.title(
-                            configs.messages().component("titles.premium-title", placeholders(player)),
-                            configs.messages().component("titles.premium-subtitle", placeholders(player)),
-                            Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2), Duration.ofMillis(200))
-                    ));
+                    showConfiguredTitle(player, "titles.premium-title", "titles.premium-subtitle", 2);
                 } else {
                     if (!restorePreviousLocation(player)) {
                         spawns.teleportAfter(player);
                     }
                     playConfiguredSound(player, "success");
-                    player.showTitle(Title.title(
-                            configs.messages().component("titles.success-title", placeholders(player)),
-                            configs.messages().component("titles.success-subtitle", placeholders(player)),
-                            Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2), Duration.ofMillis(200))
-                    ));
+                    showConfiguredTitle(player, "titles.success-title", "titles.success-subtitle", 2);
                 }
             }
         } else if (authServer()) {
             applyRestrictions(player);
             spawns.teleportAuth(player, state.registered());
-            if (!state.premium()) {
+            if (!state.premium()
+                    && AuthChallenge.shouldPrompt(state.authenticated(), wasConfirmed, wasAuthenticated)
+                    && !state.prompted()) {
                 showPrompt(player, state.registered());
+                state.markPrompted();
             }
         } else {
             restore(player);
@@ -319,15 +317,24 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     private void showPrompt(Player player, boolean registered) {
         String title = registered ? "titles.login-title" : "titles.register-title";
         String subtitle = registered ? "titles.login-subtitle" : "titles.register-subtitle";
-        player.showTitle(Title.title(
-                configs.messages().component(title, placeholders(player)),
-                configs.messages().component(subtitle, placeholders(player)),
-                Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(3), Duration.ofMillis(200))
-        ));
+        showConfiguredTitle(player, title, subtitle, 3);
         Component message = configs.messages().component(registered ? "login.required" : "register.required", placeholders(player));
         player.sendMessage(message);
-        player.sendActionBar(message);
+        if (AuthChallenge.showActionBar(configs.config())) {
+            player.sendActionBar(message);
+        }
         playConfiguredSound(player, "reminder");
+    }
+
+    private void showConfiguredTitle(Player player, String titleKey, String subtitleKey, int staySeconds) {
+        if (!AuthChallenge.showTitle(configs.config())) {
+            return;
+        }
+        player.showTitle(Title.title(
+                configs.messages().component(titleKey, placeholders(player)),
+                configs.messages().component(subtitleKey, placeholders(player)),
+                Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(staySeconds), Duration.ofMillis(200))
+        ));
     }
 
     private void playConfiguredSound(Player player, String key) {

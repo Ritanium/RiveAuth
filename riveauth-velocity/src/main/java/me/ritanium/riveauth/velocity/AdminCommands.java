@@ -255,6 +255,7 @@ public final class AdminCommands implements SimpleCommand {
                 pendingAuth.unauthenticate();
                 pendingAuth.setMustChangePassword(true);
                 plugin.messenger().sendAuthState(player);
+                plugin.ensureLoginChallenge(player);
             }
             player.sendMessage(plugin.runtime().configs().messages().component(
                     "login.must-change", MessageSupport.placeholders(plugin, player.getUsername(), null, null)));
@@ -943,6 +944,7 @@ public final class AdminCommands implements SimpleCommand {
             if (pendingAuth != null) {
                 pendingAuth.unauthenticate();
                 plugin.messenger().sendAuthState(player);
+                plugin.ensureLoginChallenge(player);
             }
             player.sendMessage(plugin.runtime().configs().messages().component(
                     messageKey, MessageSupport.placeholders(plugin, player.getUsername(), null, null)));

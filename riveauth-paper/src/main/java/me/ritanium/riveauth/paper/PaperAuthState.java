@@ -11,6 +11,7 @@ public final class PaperAuthState {
     private volatile boolean confirmed;
     private volatile AccountType accountType;
     private volatile boolean holdRestrictions;
+    private volatile boolean prompted;
     private volatile long lastUpdate = System.currentTimeMillis();
 
     public PaperAuthState(UUID playerId) {
@@ -49,6 +50,18 @@ public final class PaperAuthState {
         return holdRestrictions;
     }
 
+    public boolean prompted() {
+        return prompted;
+    }
+
+    public void markPrompted() {
+        this.prompted = true;
+    }
+
+    public void clearPrompted() {
+        this.prompted = false;
+    }
+
     public void apply(boolean authenticated, boolean registered, AccountType accountType) {
         apply(authenticated, registered, accountType, false);
     }
@@ -60,5 +73,8 @@ public final class PaperAuthState {
         this.holdRestrictions = holdRestrictions;
         this.confirmed = true;
         this.lastUpdate = System.currentTimeMillis();
+        if (authenticated) {
+            this.prompted = false;
+        }
     }
 }

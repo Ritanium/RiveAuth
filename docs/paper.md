@@ -77,7 +77,7 @@ Hidden inventories are stored in memory and restored after authentication or dis
 
 ## Sounds and titles
 
-Successful authentication and reminders use `titles` and `sounds` from `config.yml`. Messages come from `messages.yml`.
+Successful authentication and reminders use `titles` and `sounds` from `config.yml`. Set `titles.enabled` to `false` to hide titles. Messages come from `messages.yml`. Login reminders are not sent on the action bar.
 
 ## Previous location
 
