@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.8 - 2027-01-02
+
+- Play the success sound once, on the auth server, after authentication. The destination server no longer plays it again.
+- Keep auth titles and auth chat messages on the auth server only.
+- Paper servers that are not the auth server keep plugin messages and rank prefixes. They do not play auth sounds, show auth titles or prompts, or apply movement locks and other auth enforcement.
+- After `/logout`, send one login reminder as soon as the player is transferred to the auth server, then remind every 10 seconds.
+- Keep one red register prompt on auth-server join, then a reminder every 10 seconds.
+- Format every plugin time in 12-hour format with capital AM/PM, including session and audit times.
+
 ## 1.1.7 - 2027-01-02
 
 - Send the register prompt when a player who must register joins the auth server, and keep register reminders running while they still need to register.

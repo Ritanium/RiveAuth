@@ -157,7 +157,11 @@ public final class ConnectionListener {
                 pending.setHoldOnAuth(true);
                 schedulePremiumTransfer(player);
             }
-            player.getCurrentServer().ifPresent(server -> announceJoin(player));
+            player.getCurrentServer().ifPresent(server -> announceJoin(
+                    player,
+                    LoginChallenge.joiningAuthServer(
+                            server.getServerInfo().getName(),
+                            plugin.runtime().configs().config().authServer())));
         }
     }
 
@@ -208,18 +212,18 @@ public final class ConnectionListener {
         }
         plugin.messenger().sendAuthState(player);
         plugin.messenger().requestDisplayName(player);
-        announceJoin(player);
+        boolean joiningAuth = LoginChallenge.joiningAuthServer(
+                event.getServer().getServerInfo().getName(),
+                plugin.runtime().configs().config().authServer());
+        announceJoin(player, joiningAuth);
         if (pending != null && pending.authenticated()
                 && event.getPreviousServer().isPresent()
                 && event.getPreviousServer().get().getServerInfo().getName()
                 .equalsIgnoreCase(plugin.runtime().configs().config().authServer())) {
             plugin.messenger().sendSpawnCommand(player, "afterauth");
         }
-        boolean joiningAuth = LoginChallenge.joiningAuthServer(
-                event.getServer().getServerInfo().getName(),
-                plugin.runtime().configs().config().authServer());
         if (pending != null && JoinPresentation.announceUnauthenticatedOnAuthJoin(pending.authenticated(), joiningAuth)) {
-            ensureLoginChallenge(player, true);
+            ensureLoginChallenge(player, true, false);
         } else if (pending != null && !pending.authenticated()) {
             stopRemindersOnly(player);
         }
@@ -231,8 +235,9 @@ public final class ConnectionListener {
         PendingAuth pending = plugin.pending(player.getUniqueId());
         plugin.messenger().sendAuthState(player);
         plugin.messenger().requestDisplayName(player);
+        announceJoin(player, onAuthServer(player));
         if (pending != null && JoinPresentation.announceUnauthenticatedOnAuthJoin(pending.authenticated(), onAuthServer(player))) {
-            ensureLoginChallenge(player, true);
+            ensureLoginChallenge(player, true, true);
         }
     }
 
@@ -339,15 +344,19 @@ public final class ConnectionListener {
         challenge(player.getUniqueId()).onLogout();
         scheduleTimeout(player);
         if (LoginChallenge.shouldSendReminders(false, onAuthServer(player))) {
-            ensureLoginChallenge(player, true);
+            ensureLoginChallenge(player, true, true);
         }
     }
 
     void ensureLoginChallenge(Player player) {
-        ensureLoginChallenge(player, onAuthServer(player));
+        ensureLoginChallenge(player, onAuthServer(player), true);
     }
 
     void ensureLoginChallenge(Player player, boolean onAuthServer) {
+        ensureLoginChallenge(player, onAuthServer, true);
+    }
+
+    void ensureLoginChallenge(Player player, boolean onAuthServer, boolean sendPrompt) {
         PendingAuth pending = plugin.pending(player.getUniqueId());
         if (pending == null || pending.authenticated() || !player.isActive()) {
             return;
@@ -359,11 +368,11 @@ public final class ConnectionListener {
             return;
         }
         LoginChallenge challenge = challenge(player.getUniqueId());
-        boolean alreadyRunning = challenge.remindersRunning();
         challenge.onAuthServer(false);
         boolean registered = JoinPresentation.registeredForPrompt(pending.outcome());
-        if (!alreadyRunning) {
+        if (sendPrompt && LoginChallenge.sendImmediateReminder(false, true, challenge.promptSent())) {
             sendAuthPrompt(player, registered, false);
+            challenge.markPromptSent();
         }
         scheduleReminders(player, true);
     }
@@ -384,8 +393,12 @@ public final class ConnectionListener {
     }
 
     void announceJoin(Player player) {
+        announceJoin(player, onAuthServer(player));
+    }
+
+    void announceJoin(Player player, boolean authServer) {
         PendingAuth pending = plugin.pending(player.getUniqueId());
-        if (pending == null || !player.isActive()) {
+        if (pending == null || !player.isActive() || !JoinPresentation.paperAuthPresentation(authServer)) {
             return;
         }
         if (JoinPresentation.announceOnConnect(pending.authenticated(), pending.joinAnnounced())) {

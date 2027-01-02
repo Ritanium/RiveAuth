@@ -11,6 +11,7 @@ import me.ritanium.riveauth.command.AdminCompletions;
 import me.ritanium.riveauth.command.AdminConfirmations;
 import me.ritanium.riveauth.command.AdminStates;
 import me.ritanium.riveauth.command.AdminUsage;
+import me.ritanium.riveauth.util.AdminTimes;
 import me.ritanium.riveauth.util.InfoPlaceholders;
 import me.ritanium.riveauth.database.AccountRecord;
 import me.ritanium.riveauth.database.AuditEntry;
@@ -27,8 +28,6 @@ import net.kyori.adventure.text.format.TextDecoration;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -38,9 +37,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class AdminCommands implements SimpleCommand {
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'")
-            .withZone(ZoneOffset.UTC);
-
     private final RiveAuthVelocityPlugin plugin;
     private final Map<String, PendingAction> pending = new ConcurrentHashMap<>();
     private final ThreadLocal<String> typedAlias = new ThreadLocal<>();
@@ -413,7 +409,7 @@ public final class AdminCommands implements SimpleCommand {
                         "username", args[2],
                         "ip", session.get().ip(),
                         "reason", session.get().ip(),
-                        "time", TIME.format(session.get().expiresAt())
+                        "time", AdminTimes.format(session.get().expiresAt())
                 ));
             }
             case "remove" -> {
@@ -447,7 +443,7 @@ public final class AdminCommands implements SimpleCommand {
                             "reason", String.valueOf(session.accountId()),
                             "ip", session.ip(),
                             "uuid", session.ip(),
-                            "time", TIME.format(session.expiresAt())
+                            "time", AdminTimes.format(session.expiresAt())
                     ));
                 }
             }
@@ -696,11 +692,11 @@ public final class AdminCommands implements SimpleCommand {
             for (AuditEntry entry : rows) {
                 String details = entry.details() == null || entry.details().isBlank() ? "-" : entry.details();
                 Map<String, String> lineValues = new HashMap<>(values);
-                lineValues.put("time", TIME.format(entry.createdAt()));
+                lineValues.put("time", AdminTimes.format(entry.createdAt()));
                 lineValues.put("actor", entry.actor());
                 lineValues.put("action", entry.action());
                 lineValues.put("details", details);
-                lineValues.put("reason", TIME.format(entry.createdAt()) + " " + entry.actor() + " " + entry.action() + " " + details);
+                lineValues.put("reason", AdminTimes.format(entry.createdAt()) + " " + entry.actor() + " " + entry.action() + " " + details);
                 lines.addAll(plugin.runtime().configs().messages().resolvedLines("admin.audit-line", lineValues));
             }
             lines.addAll(plugin.runtime().configs().messages().resolvedLines("admin.audit-footer", values));

@@ -76,7 +76,19 @@ public final class JoinPresentation {
     }
 
     public static boolean playJoinSound(RiveConfig config, boolean authenticated, boolean alreadyPlayed) {
-        return authenticated && !alreadyPlayed && soundsEnabled(config) && !sound(config, "success").isBlank();
+        return playJoinSound(config, authenticated, alreadyPlayed, true);
+    }
+
+    public static boolean playJoinSound(RiveConfig config, boolean authenticated, boolean alreadyPlayed, boolean authServer) {
+        return authServer && authenticated && !alreadyPlayed && soundsEnabled(config) && !sound(config, "success").isBlank();
+    }
+
+    public static boolean paperAuthPresentation(boolean authServer) {
+        return authServer;
+    }
+
+    public static boolean paperAuthEnforcement(boolean authServer) {
+        return authServer;
     }
 
     public static boolean soundsEnabled(RiveConfig config) {

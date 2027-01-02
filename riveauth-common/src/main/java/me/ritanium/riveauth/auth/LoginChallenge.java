@@ -8,6 +8,7 @@ package me.ritanium.riveauth.auth;
 public final class LoginChallenge {
     private boolean remindersRunning;
     private int reminderStarts;
+    private boolean promptSent;
 
     public boolean startReminders() {
         if (remindersRunning) {
@@ -20,6 +21,14 @@ public final class LoginChallenge {
 
     public void stopReminders() {
         remindersRunning = false;
+    }
+
+    public boolean promptSent() {
+        return promptSent;
+    }
+
+    public void markPromptSent() {
+        promptSent = true;
     }
 
     public boolean remindersRunning() {
@@ -44,10 +53,16 @@ public final class LoginChallenge {
 
     public void onAuthenticated() {
         stopReminders();
+        promptSent = false;
     }
 
     public void onLogout() {
         stopReminders();
+        promptSent = false;
+    }
+
+    public static boolean sendImmediateReminder(boolean authenticated, boolean onAuthServer, boolean promptSent) {
+        return !authenticated && onAuthServer && !promptSent;
     }
 
     public void onAuthServer(boolean authenticated) {

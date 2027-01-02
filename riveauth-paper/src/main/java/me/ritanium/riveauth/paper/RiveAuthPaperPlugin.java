@@ -249,6 +249,13 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
         if (!player.isOnline()) {
             return;
         }
+        if (!JoinPresentation.paperAuthPresentation(authServer())) {
+            restore(player);
+            player.updateCommands();
+            byte[] confirm = crypto.sign(MessageTypes.AUTH_CONFIRM, player.getUniqueId(), new byte[]{1});
+            player.sendPluginMessage(this, MessageTypes.CHANNEL, confirm);
+            return;
+        }
         if (state.authenticated() && state.holdRestrictions() && authServer()) {
             applyRestrictions(player);
             if (!wasAuthenticated) {
@@ -261,8 +268,8 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
                     if (!state.premium() && !restorePreviousLocation(player)) {
                         spawns.teleportAfter(player);
                     }
+                    playJoinFeedback(player, state.premium());
                 }
-                playJoinFeedback(player, state.premium());
             }
         } else if (authServer()) {
             applyRestrictions(player);
@@ -364,7 +371,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     }
 
     private void playConfiguredSound(Player player, String key) {
-        if (!JoinPresentation.soundsEnabled(configs.config())) {
+        if (!authServer() || !JoinPresentation.soundsEnabled(configs.config())) {
             return;
         }
         String sound = JoinPresentation.sound(configs.config(), key);
@@ -403,7 +410,7 @@ public final class RiveAuthPaperPlugin extends JavaPlugin implements Listener, P
     }
 
     private void savePreviousLocation(Player player) {
-        if (restricted(player)) {
+        if (!authServer() || restricted(player)) {
             return;
         }
         java.io.File file = new java.io.File(getDataFolder(), "locations.yml");
